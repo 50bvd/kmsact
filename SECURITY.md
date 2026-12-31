@@ -6,20 +6,17 @@ Only the latest release receives security fixes.
 
 | Version | Supported |
 |---------|-----------|
-| 3.6.x   | ✅ |
-| < 3.6   | ❌ |
+| 4.0.x | ✅ |
+| < 4.0 | ❌ please upgrade |
 
 ## Reporting a vulnerability
 
-Please report security issues **privately**, not in public issues:
+**Do not open a public issue.** Report it privately through
+[GitHub Security Advisories](https://github.com/50bvd/kmsact/security/advisories/new).
 
-- Preferably via **GitHub → Security → Report a vulnerability** (private
-  advisory) on this repository, or
-- by email to the maintainer (**50bvd**).
-
-Include what you found, steps to reproduce, and the impact. We aim to
-acknowledge reports within a few days and to fix confirmed issues promptly.
-Please give us reasonable time to release a fix before public disclosure.
+Please include the app version, your Windows version and the steps to reproduce.
+You should receive an answer within 7 days. Once a fix is released, the advisory is published
+and you are credited unless you prefer otherwise.
 
 ## Good to know
 

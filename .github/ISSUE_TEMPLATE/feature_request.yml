@@ -1,19 +1,18 @@
 name: Feature request
-description: Suggest an idea or improvement
-labels: ["enhancement"]
+description: Suggest an idea or an improvement
+labels: [enhancement]
 body:
   - type: textarea
     id: problem
     attributes:
       label: What problem does this solve?
-      placeholder: I'm always frustrated when ...
+      description: The need or the problem, before the solution.
     validations:
       required: true
   - type: textarea
     id: solution
     attributes:
       label: Proposed solution
-      placeholder: It would help if the app ...
     validations:
       required: true
   - type: textarea

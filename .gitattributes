@@ -22,7 +22,7 @@
 # XAML
 *.xaml    text eol=crlf
 
-# Docs / configs (souvent mieux en LF)
+# Docs / configs (LF)
 *.md      text eol=lf
 *.txt     text eol=lf
 *.yml     text eol=lf

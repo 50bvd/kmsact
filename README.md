@@ -29,6 +29,14 @@ Get the latest version on the [releases page](https://github.com/50bvd/kmsact/re
 
 Run it **as Administrator** (activation requires elevation). The app checks for updates and can open the download page when a newer version exists (**Tools › Check for Updates**).
 
+### Verify your download
+
+The app runs elevated. Releases carry an Authenticode signature (self-signed until a trusted certificate is configured, see [CODE_SIGNING.md](CODE_SIGNING.md)). Compare the SHA-256 in `RELEASE_INFO.txt` with your download:
+
+```powershell
+Get-FileHash .\KMS_Activator.exe
+```
+
 ## 🚀 Quick Start
 
 1. Download `KMS_Activator.exe` from the [latest release](https://github.com/50bvd/kmsact/releases/latest)
@@ -36,7 +44,7 @@ Run it **as Administrator** (activation requires elevation). The app checks for 
 3. Click **Activate Windows** (or **Activate Office**)
 4. Done
 
-> If Windows SmartScreen appears, click **More info → Run anyway** (the build is self-signed; see [Security](#-security)).
+> If Windows SmartScreen appears, click **More info → Run anyway** (the build is self-signed; see [Verify your download](#verify-your-download)).
 
 ## 📖 Usage
 
@@ -106,23 +114,24 @@ kmsact/
 └── icon.ico                    # Application icon
 ```
 
+## 📚 Documentation
+
+- [User Guide](docs/USER_GUIDE.md) - Complete user manual
+- [Developer Guide](docs/DEVELOPER_GUIDE.md) - Technical documentation
+
 ## 🤝 Contributing
 
-Contributions are welcome — bug reports, translations and code.
+Contributions are welcome: bug reports, translations and code.
 
-- Read the [contribution guide](CONTRIBUTING.md). Pull requests target the **`dev`** branch; `main` only holds released versions.
-- Test builds are produced by [Actions › Build & Release](https://github.com/50bvd/kmsact/actions/workflows/build-release.yml).
+- Read the [contribution guide](CONTRIBUTING.md). Pull requests target the **`develop`** branch; `main` only holds released versions.
+- Test builds are produced by [Actions › .NET build](https://github.com/50bvd/kmsact/actions/workflows/dotnet.yml) (Artifacts).
+- Security issue? See the [security policy](SECURITY.md). Please do not open a public issue.
 - Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 - See the [changelog](CHANGELOG.md) for what changed in each version.
 
-## 🔒 Security
-
-- Report vulnerabilities privately — see the [security policy](SECURITY.md), not a public issue.
-- The app runs elevated; releases carry an Authenticode signature (self-signed until a trusted certificate is configured — see [CODE_SIGNING.md](CODE_SIGNING.md)). Verify the SHA-256 in `RELEASE_INFO.txt` against your download.
-
 ## 📄 License
 
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 ## 👤 Author
 

@@ -32,8 +32,7 @@ One-time setup:
    `SIGNPATH_API_TOKEN` and variable `SIGNPATH_ORGANIZATION_ID` (and optionally
    `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`).
 
-The `signpath/...@v1` action should be pinned to a commit SHA to match a strict
-supply-chain policy.
+The `signpath/…` action is pinned to a commit SHA, like every other action.
 
 ## Honest note on Windows Defender
 

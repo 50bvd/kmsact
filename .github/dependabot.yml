@@ -1,11 +1,15 @@
 version: 2
 updates:
-  # Keep GitHub Actions pinned versions up to date.
-  - package-ecosystem: "github-actions"
-    directory: "/"
+  # Keep the pinned GitHub Actions up to date.
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
     schedule:
-      interval: "weekly"
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
     commit-message:
-      prefix: "ci"
+      prefix: ci
     labels:
-      - "dependencies"
+      - dependencies

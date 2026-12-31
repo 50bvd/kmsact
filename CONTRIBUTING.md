@@ -1,16 +1,10 @@
 # Contributing to KMS Activator
 
-Thanks for taking the time to contribute! This project is a native
-**C# / .NET Framework 4.8 WPF** GUI for activating Windows and Office against a
-**KMS host you control**.
+Thanks for your interest! Bug reports, translations and code are all welcome.
 
-## Ground rules
-
-- Be respectful — see [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
-- This tool is intended for **legitimate volume-activation** against a KMS host
-  you are authorized to use. Please do not open issues/PRs asking for help with
-  piracy or with evading antivirus/SmartScreen detection.
-- Report security issues privately — see [SECURITY.md](SECURITY.md).
+This tool is intended for **legitimate volume activation** against a KMS host you are
+authorized to use. Please do not open issues or pull requests asking for help with piracy
+or with evading antivirus / SmartScreen detection.
 
 ## Project layout
 
@@ -23,12 +17,31 @@ Thanks for taking the time to contribute! This project is a native
 | `app/KmsActivator.csproj` | Project (net48, single native EXE) |
 | `locales/*.json` | Translations (en, fr, de, es, it), embedded into the EXE |
 
-## Branch & PR flow
+## Branches
 
-- `main` — released code. `dev` — integration branch.
-- Branch from `dev`, keep changes focused, open a PR into `dev`.
-- Describe **what** changed and **why**; link any related issue.
-- Make sure the build works (`dotnet build app/KmsActivator.csproj -c Release`) before requesting review.
+| Branch | Role |
+|--------|------|
+| `main` | Stable releases only. Never commit directly. |
+| `develop` | Pre-production. Every pull request targets this branch. |
+| `feature/<name>`, `fix/<name>`, `docs/<name>` | Your work, created from `develop`. |
+| `hotfix/<name>` | Urgent fix for a released version, created from `main` and merged into `main` **and** `develop`. |
+
+## Workflow
+
+1. Fork the repository (or create a branch if you are a maintainer).
+2. Create your branch from `develop`:
+   ```bash
+   git checkout develop && git pull
+   git checkout -b feature/my-feature
+   ```
+3. Make your change, then build it on Windows (.NET SDK 8.0+; the app targets .NET Framework 4.8,
+   preinstalled on Windows) and try the app:
+   ```powershell
+   dotnet build app/KmsActivator.csproj -c Release   # -> app/bin/Release/net48/KMS_Activator.exe
+   dotnet run --project tests/SmokeTest/SmokeTest.csproj -c Release
+   ```
+4. Open a pull request **against `develop`** and fill in the template.
+5. CI must be green and the maintainer must approve before merging.
 
 ## Coding style
 
@@ -37,12 +50,23 @@ Thanks for taking the time to contribute! This project is a native
 - Any new user-facing string must be added to **all** `locales/*.json` (English
   is the fallback).
 
-## Building locally (Windows)
+## Commit messages
 
-```powershell
-# Requires the .NET SDK 8.0+ (the app targets .NET Framework 4.8, preinstalled on Windows)
-dotnet build app/KmsActivator.csproj -c Release   # -> app/bin/Release/net48/KMS_Activator.exe
+Use [Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+feat: add an edition to the edition changer
+fix: keep the custom KMS server after an upgrade
+docs: explain the auto-renewal task
 ```
 
-The release build additionally signs the executable; see
-[CODE_SIGNING.md](CODE_SIGNING.md).
+Types: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `chore`, `ci`, `i18n`.
+
+## Releases (maintainer)
+
+See the [developer guide](docs/DEVELOPER_GUIDE.md#release-process). Release builds are signed,
+see [CODE_SIGNING.md](CODE_SIGNING.md).
+
+## Code of conduct
+
+By participating you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).

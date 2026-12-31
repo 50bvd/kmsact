@@ -1,14 +1,19 @@
 # Changelog
 
-## Version 4.0.1
+All notable changes to this project are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-### 🔒 Security
+## [Unreleased]
+
+## [4.0.1] - 2026-12-31
+
+### Security
 - The auto-renewal task created by 4.0.0 ran, as SYSTEM, a script stored in
   `C:\ProgramData\KMSActivator`, which a standard user could take over to gain
   SYSTEM rights. The command now lives in the task itself. An affected task is
   detected and replaced when 4.0.1 starts.
 
-### 🐛 Fixes
+### Fixed
 - Success is only reported when Windows or Office is actually licensed; failures
   (including after an edition change) now show an error.
 - A custom KMS server saved by 3.x is kept after upgrading (4.0.0 ignored it).
@@ -16,20 +21,21 @@
 - A failed Office uninstall no longer continues with the installation, and
   installer errors are reported.
 
-### Repository
+### Changed
 - CI now runs the app's window, command runner and renewal task on Windows.
 
-## Version 4.0.0
+## [4.0.0] - 2026-12-31
 
-### 🚀 Native rewrite
-- **BREAKING/MAJOR**: the app is now a native **C# / .NET Framework 4.8 WPF**
+### Changed
+- **Breaking**: the app is now a native **C# / .NET Framework 4.8 WPF**
   application. PowerShell is no longer used at runtime; the app ships as a single
   native EXE (no payload extraction, no launcher).
 - Fixes the PowerShell taskbar icon and removes the runtime dependency on a
   PowerShell execution policy.
 - Responsive UI: real asynchronous process handling replaces the `DoEvents` pump.
 
-### Ported (full feature parity)
+Ported from 3.x, with full feature parity:
+
 - Activate Windows / Activate Office (ospp.vbs disk detection + retry)
 - Uninstall product keys, schedule auto-renewal (schtasks)
 - Change edition + Home/Core → Pro upgrade (changepk)
@@ -38,130 +44,127 @@
 - i18n (5 embedded locales), light/dark theme, persisted settings
 - Real-time console, system info, EXE metadata + icon + admin manifest
 
-### Repository
-- Removed the legacy PowerShell sources, build scripts and launcher.
+Repository:
+
 - CI now builds the C# project (`dotnet`); the release workflow builds, signs and
   publishes the native EXE.
 
-## Version 3.5.0 - 2025-12-28
+### Removed
+- Legacy PowerShell sources, build scripts and launcher.
 
-### 🎨 Complete UI Overhaul
-- **NEW**: Modern WPF interface with beautiful design
-- **NEW**: Dark/Light theme support with automatic detection
-- **NEW**: Responsive layout with proper window sizing
-- **NEW**: Custom styled buttons with hover effects and animations
-- **NEW**: Professional message boxes (no more ugly Windows native dialogs)
-- **NEW**: Settings window with icon and proper theming
+## [3.6.0] - 2026-09-27
 
-### 🌍 Full Internationalization (i18n)
-- **NEW**: 5 languages supported: English, French, Spanish, German, Italian
-- **NEW**: JSON-based translation system
-- **NEW**: Automatic language detection from Windows
-- **NEW**: Easy to add more languages
+### Added
+- Update checker, and a verbose console.
+- Version metadata in the EXE, and optional SignPath signing.
 
-### 🏗️ Complete Architecture Refactor
-- **NEW**: Modular structure with separate modules:
+### Changed
+- Refreshed interface.
+- The taskbar shows the app icon instead of the PowerShell one.
+
+### Fixed
+- Office activation.
+- The console stayed empty: log lines are now written synchronously.
+- Blurry taskbar icon.
+
+## [3.5.0] - 2025-12-28
+
+Complete rewrite as a modular application with a WPF interface. It is not compatible with the configuration of 2.0: download 3.5.0, run it as administrator and set your preferences again.
+
+### Added
+- Modern WPF interface with beautiful design
+- Dark/Light theme support with automatic detection
+- Responsive layout with proper window sizing
+- Custom styled buttons with hover effects and animations
+- Professional message boxes (no more ugly Windows native dialogs)
+- Settings window with icon and proper theming
+- 5 languages supported: English, French, Spanish, German, Italian
+- JSON-based translation system
+- Automatic language detection from Windows
+- Easy to add more languages
+- Modular structure with separate modules:
   - ActivationCore.ps1 - Windows/Office activation logic
   - EditionChanger.ps1 - Edition changing with WPF interface
   - MessageBoxHelper.ps1 - Styled WPF message boxes
   - OfficeInstaller.ps1 - Office installation with component selection
   - UIHelper.ps1 - Logging and UI utilities
-- **NEW**: Resources folder for configurations and themes
-- **NEW**: Separate UI folder for XAML definitions
-- **NEW**: Better error handling and real-time logging
+- Resources folder for configurations and themes
+- Separate UI folder for XAML definitions
+- Better error handling and real-time logging
+- Beautiful WPF interface with colored edition cards (Pro/Education/Enterprise)
+- Automatic Core/Home detection with upgrade prompt
+- Upgrade Core/Home to Pro using changepk.exe
+- Service configuration (License Manager, Windows Update)
+- Proper icons and theming
+- Fully translated interface
+- Modern WPF interface with checkboxes
+- Component selection (Word, Excel, PowerPoint, Outlook, Access, Visio, Publisher, OneNote)
+- Custom icons for each component (36px)
+- Existing Office detection and uninstall prompt
+- Auto-activation after installation
+- Fully translated
+- Dedicated settings window with WPF styling
+- Language selector (5 languages)
+- Theme selector (Light/Dark)
+- KMS Server configuration
+- Save/Cancel buttons with proper order
+- key.ico icon in window
+- GitHub Actions workflow for automatic builds
+- Professional README with documentation
+- Proper .gitignore
+- Build directory with RELEASE_INFO.txt
+- Professional README.md with features, usage, installation
+- CHANGELOG.md (this file)
+- Inline code comments
+- Developer documentation
+- GitHub Actions workflow for automatic releases
+- Automatic .exe build on tag push
+- Release artifacts (exe + info)
+- Proper versioning
 
-### 🔧 Edition Changer Improvements
-- **NEW**: Beautiful WPF interface with colored edition cards (Pro/Education/Enterprise)
-- **NEW**: Automatic Core/Home detection with upgrade prompt
-- **NEW**: Upgrade Core/Home to Pro using changepk.exe
-- **NEW**: Service configuration (License Manager, Windows Update)
-- **NEW**: Proper icons and theming
-- **NEW**: Fully translated interface
+### Changed
+- Real-time command output with UTF-8 encoding
+- Better process handling with exit codes
+- Responsive UI during long operations
+- Proper file paths and resource management
+- Proper UTF-8 encoding everywhere
+- Consistent code style
 
-### 📦 Office Installer Enhancements
-- **NEW**: Modern WPF interface with checkboxes
-- **NEW**: Component selection (Word, Excel, PowerPoint, Outlook, Access, Visio, Publisher, OneNote)
-- **NEW**: Custom icons for each component (36px)
-- **NEW**: Existing Office detection and uninstall prompt
-- **NEW**: Auto-activation after installation
-- **NEW**: Fully translated
+### Removed
+- All temporary fix scripts
+- Hardcoded text (100% translated)
+- Unused functions
+- Legacy code
 
-### ⚙️ Settings Window
-- **NEW**: Dedicated settings window with WPF styling
-- **NEW**: Language selector (5 languages)
-- **NEW**: Theme selector (Light/Dark)
-- **NEW**: KMS Server configuration
-- **NEW**: Save/Cancel buttons with proper order
-- **NEW**: key.ico icon in window
+### Fixed
+- MessageBox placeholders showing {0} instead of actual values
+- Settings button not working
+- Console not showing real-time output
+- Encoding issues with emojis
+- Double Get-String calls
+- All MessageBox now use WPF instead of native Windows dialogs
+- Edition changer format strings
+- Module loading issues
 
-### 🛠️ Technical Improvements
-- **IMPROVED**: Real-time command output with UTF-8 encoding
-- **IMPROVED**: Better process handling with exit codes
-- **IMPROVED**: Responsive UI during long operations
-- **IMPROVED**: Proper file paths and resource management
-- **NEW**: GitHub Actions workflow for automatic builds
-- **NEW**: Professional README with documentation
-- **NEW**: Proper .gitignore
-- **NEW**: Build directory with RELEASE_INFO.txt
+## [2.0] - 2025-02-28
 
-### 🐛 Bug Fixes
-- **FIXED**: MessageBox placeholders showing {0} instead of actual values
-- **FIXED**: Settings button not working
-- **FIXED**: Console not showing real-time output
-- **FIXED**: Encoding issues with emojis
-- **FIXED**: Double Get-String calls
-- **FIXED**: All MessageBox now use WPF instead of native Windows dialogs
-- **FIXED**: Edition changer format strings
-- **FIXED**: Module loading issues
+Single PowerShell script with an interactive menu. See the [release notes](https://github.com/50bvd/kmsact/releases/tag/2.0).
 
-### 🗑️ Code Cleanup
-- **REMOVED**: All temporary fix scripts
-- **REMOVED**: Hardcoded text (100% translated)
-- **REMOVED**: Unused functions
-- **REMOVED**: Legacy code
-- **CLEANED**: Proper UTF-8 encoding everywhere
-- **CLEANED**: Consistent code style
+## [1.1] - 2023-04-10
 
-### 📚 Documentation
-- **NEW**: Professional README.md with features, usage, installation
-- **NEW**: CHANGELOG.md (this file)
-- **NEW**: Inline code comments
-- **NEW**: Developer documentation
+### Added
+- The script sets its own execution policy at startup.
+- Function to rearm the Office GVLK key.
 
-### 🚀 Build & Deployment
-- **NEW**: GitHub Actions workflow for automatic releases
-- **NEW**: Automatic .exe build on tag push
-- **NEW**: Release artifacts (exe + info)
-- **NEW**: Proper versioning
+## [1.0] - 2023-01-10
 
----
+First release: activation script.
 
-## Migration from v2.0
-
-**Breaking Changes:**
-- Complete rewrite - not compatible with v2.0 config
-- New module structure
-- New file organization
-
-**What's Changed:**
-- v2.0 was a single PowerShell script
-- v3.5 is a full modular application with WPF UI
-- v2.0 had basic CLI interface
-- v3.5 has beautiful graphical interface with dark theme
-
-**Upgrade Steps:**
-1. Download v3.5 from Releases
-2. Run as Administrator
-3. All your settings will be fresh (no migration needed)
-
----
-
-## Credits
-
-- **Original v1.0-2.0**: Basic CLI activation script
-- **v3.5 Complete Refactor**: Modern WPF application with full i18n
-- **Developer**: 50bvd
-
----
-
-**Full Changelog**: https://github.com/50bvd/kmsact/compare/2.0...v3.5.0
+[Unreleased]: https://github.com/50bvd/kmsact/compare/v4.0.1...develop
+[4.0.1]: https://github.com/50bvd/kmsact/compare/v4.0.0...v4.0.1
+[4.0.0]: https://github.com/50bvd/kmsact/compare/v3.6.0...v4.0.0
+[3.6.0]: https://github.com/50bvd/kmsact/compare/v3.5.0...v3.6.0
+[3.5.0]: https://github.com/50bvd/kmsact/compare/2.0...v3.5.0
+[2.0]: https://github.com/50bvd/kmsact/releases/tag/2.0
+[1.1]: https://github.com/50bvd/kmsact/releases/tag/1.1
+[1.0]: https://github.com/50bvd/kmsact/releases/tag/Release

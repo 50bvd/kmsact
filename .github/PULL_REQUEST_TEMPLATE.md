@@ -1,30 +1,24 @@
-<!-- Thanks for contributing! Please fill this in. -->
+## What does this change?
 
-## Summary
-
-<!-- What does this PR change, and why? -->
-
-## Related issue
-
-<!-- e.g. Closes #123 -->
+<!-- Short description. Link the issue it fixes: "Fixes #123" -->
 
 ## Type of change
 
 - [ ] Bug fix
 - [ ] New feature
-- [ ] UI / UX
-- [ ] Build / CI
-- [ ] Documentation
-- [ ] Other:
+- [ ] Translation
+- [ ] Documentation / tooling
+
+## Tested on
+
+- [ ] Windows 10
+- [ ] Windows 11
 
 ## Checklist
 
-- [ ] Targets the `dev` branch
+- [ ] The pull request targets `develop` (not `main`)
 - [ ] The app builds (`dotnet build app/KmsActivator.csproj -c Release`) and starts
-- [ ] New user-facing strings added to all `locales/*.json`
+- [ ] New user-facing strings are added to every file in `locales/`
+- [ ] Screenshots are attached for UI changes
 - [ ] No secrets, tokens or personal data added
-- [ ] Follows `.editorconfig` and existing style
-
-## Notes for reviewers
-
-<!-- Anything worth calling out. Screenshots for UI changes are welcome. -->
+- [ ] `CHANGELOG.md` is updated (section "Unreleased")

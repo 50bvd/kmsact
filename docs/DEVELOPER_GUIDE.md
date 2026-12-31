@@ -51,7 +51,7 @@ dotnet build app/KmsActivator.csproj -c Release
 
 ### CI / CD
 
-- `.github/workflows/dotnet.yml` — builds the app on every push/PR to `main`/`dev`
+- `.github/workflows/dotnet.yml` — builds the app on every push/PR to `main`/`develop`
   and uploads a preview EXE artifact.
 - `.github/workflows/build-release.yml` — on a `v*` tag or manual dispatch: builds,
   signs (self-signed, SignPath-gated), writes `RELEASE_INFO.txt` (SHA256) and

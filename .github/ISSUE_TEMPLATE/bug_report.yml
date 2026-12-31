@@ -1,18 +1,16 @@
 name: Bug report
-description: Report something that isn't working
-labels: ["bug"]
+description: Something does not work as expected
+labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for the report! Please do not include product keys, tokens or
-        other secrets in this issue.
+        Thanks for the report! Please do not include product keys, tokens or other secrets in this issue.
   - type: textarea
-    id: what-happened
+    id: what
     attributes:
       label: What happened?
-      description: A clear description of the bug and what you expected instead.
-      placeholder: When I click ..., the app ...
+      description: What did you do, what did you expect, what happened instead?
     validations:
       required: true
   - type: textarea
@@ -20,16 +18,16 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Open the app
-        2. Click ...
-        3. See ...
+        1. Open …
+        2. Click …
+        3. See …
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: App version
-      description: Shown in the window header (e.g. v3.6.0)
+      description: Shown in the window header (e.g. v4.0.1)
     validations:
       required: true
   - type: input
