@@ -21,7 +21,7 @@ namespace KmsActivator.Services
                 || Directory.Exists(@"C:\Program Files (x86)\Microsoft Office");
         }
 
-        private static async Task<string> DownloadAndExtractOdtAsync(Logger log)
+        public static async Task<string> DownloadAndExtractOdtAsync(Logger log)
         {
             var temp = Environment.GetEnvironmentVariable("TEMP") ?? Path.GetTempPath();
             var odtPath = Path.Combine(temp, "ODT.exe");
@@ -66,24 +66,30 @@ namespace KmsActivator.Services
             }
         }
 
+        /// <summary>ODT configuration for the given Office 2024 products, each with its own key.</summary>
+        public static string BuildInstallXml(string[] components)
+        {
+            var products = "";
+            foreach (var c in components)
+                products += "\r\n    <Product ID=\"" + c + "\" PIDKEY=\"" + AppConfig.Office2024Keys[c] + "\">" +
+                            "\r\n      <Language ID=\"en-us\" />\r\n    </Product>";
+
+            return "<Configuration>\r\n  <Add OfficeClientEdition=\"64\" Channel=\"PerpetualVL2024\">" + products +
+                   "\r\n  </Add>\r\n  <Display Level=\"Full\" AcceptEULA=\"TRUE\" />\r\n</Configuration>";
+        }
+
         public static async Task InstallOfficeAsync(Logger log, string[] components)
         {
-            log.LogHeader("Installing Office");
+            log.LogHeader("Installing Office LTSC 2024");
             log.SetStatus("Installing Office...");
             try
             {
                 var extractPath = await DownloadAndExtractOdtAsync(log);
 
-                var products = "";
-                foreach (var c in components)
-                    products += "\r\n    <Product ID=\"" + c + "\">\r\n      <Language ID=\"en-us\" />\r\n    </Product>";
-
-                var xml = "<Configuration>\r\n  <Add OfficeClientEdition=\"64\" Channel=\"PerpetualVL2024\">" + products +
-                          "\r\n  </Add>\r\n  <Display Level=\"Full\" AcceptEULA=\"TRUE\" />\r\n</Configuration>";
                 var xmlPath = Path.Combine(extractPath, "install.xml");
-                File.WriteAllText(xmlPath, xml);
+                File.WriteAllText(xmlPath, BuildInstallXml(components));
 
-                log.LogStep("Launching Office installer (this can take 15-30 min)...", "INFO");
+                log.LogStep("Launching Office 2024 installer (this can take 15-30 min)...", "INFO");
                 var setup = Path.Combine(extractPath, "setup.exe");
                 var code = await CommandRunner.RunAsync(setup, "/configure \"" + xmlPath + "\"", null, log);
                 if (code != 0) throw new Exception("setup.exe, code " + code);

@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 
@@ -78,15 +80,14 @@ namespace KmsActivator.Services
 
         public static async Task ActivateOfficeAsync(Logger log)
         {
-            log.LogHeader("Office Activation");
+            log.LogHeader("Office 2024 Activation");
             log.SetStatus("Activating Office...");
             log.LogStep("KMS host: " + AppConfig.KmsServer, "INFO");
-            log.LogStep("Office product key: " + AppConfig.OfficeKey, "INFO");
 
             try
             {
                 log.LogStep("Checking Office installation...", "INFO");
-                var regVersion = ReadOfficeRegistryVersion();
+                var regVersion = ReadOfficeRegistryValue("VersionToReport");
                 log.LogStep(regVersion != null
                     ? "Office version (registry): " + regVersion
                     : "Office version not in registry yet - continuing via file detection", regVersion != null ? "SUCCESS" : "INFO");
@@ -117,9 +118,21 @@ namespace KmsActivator.Services
 
                 if (osppPath != null)
                 {
-                    log.LogStep("Installing Office product key...", "INFO");
-                    var code = await CommandRunner.CscriptAsync(osppPath, "/inpkey:" + AppConfig.OfficeKey, officePath, log);
-                    log.LogStep(code == 0 ? "Product key installed successfully" : "Product key installation returned code: " + code, code == 0 ? "SUCCESS" : "WARNING");
+                    var products = GetOffice2024Products(ReadOfficeRegistryValue("ProductReleaseIds"));
+                    if (products.Count == 0)
+                    {
+                        log.LogStep("The installed Office is not Office LTSC 2024", "ERROR");
+                        Dialogs.Error(Localization.Get("office2024Required"));
+                        return;
+                    }
+
+                    int code;
+                    foreach (var product in products)
+                    {
+                        log.LogStep("Installing the product key of " + product + "...", "INFO");
+                        code = await CommandRunner.CscriptAsync(osppPath, "/inpkey:" + AppConfig.Office2024Keys[product], officePath, log);
+                        log.LogStep(code == 0 ? "Product key command completed" : "Product key installation returned code: " + code, code == 0 ? "SUCCESS" : "WARNING");
+                    }
 
                     log.LogStep("Configuring KMS host...", "INFO");
                     code = await CommandRunner.CscriptAsync(osppPath, "/sethst:" + AppConfig.KmsServer, officePath, log);
@@ -316,7 +329,22 @@ namespace KmsActivator.Services
             }
         }
 
-        private static string ReadOfficeRegistryVersion()
+        /// <summary>
+        /// The Office 2024 products in a ProductReleaseIds registry value (e.g.
+        /// "ProPlus2024Volume,VisioPro2024Volume"). When the value is missing,
+        /// assumes the main suite; empty means another Office version.
+        /// </summary>
+        public static List<string> GetOffice2024Products(string productReleaseIds)
+        {
+            if (string.IsNullOrEmpty(productReleaseIds))
+                return new List<string> { "ProPlus2024Volume" };
+
+            var installed = productReleaseIds.Split(',').Select(id => id.Trim());
+            return AppConfig.Office2024Keys.Keys
+                .Where(id => installed.Contains(id, StringComparer.OrdinalIgnoreCase)).ToList();
+        }
+
+        private static string ReadOfficeRegistryValue(string name)
         {
             string[] paths =
             {
@@ -329,7 +357,7 @@ namespace KmsActivator.Services
                 {
                     using (var key = Registry.LocalMachine.OpenSubKey(p))
                     {
-                        var v = key?.GetValue("VersionToReport") as string;
+                        var v = key?.GetValue(name) as string;
                         if (!string.IsNullOrEmpty(v)) return v;
                     }
                 }

@@ -15,6 +15,7 @@ namespace KmsActivator
         public SettingsWindow(AppSettings current)
         {
             InitializeComponent();
+            ThemeManager.StyleTitleBar(this);
 
             // Localized labels.
             Title = Localization.Get("settings");
@@ -25,13 +26,13 @@ namespace KmsActivator
             SaveBtn.Content = Localization.Get("save");
             CancelBtn.Content = Localization.Get("cancel");
 
-            foreach (var lang in Localization.AvailableLanguages.OrderBy(l => l))
-                LanguageCombo.Items.Add(lang);
-            LanguageCombo.SelectedItem = current.Language;
-            if (LanguageCombo.SelectedItem == null && LanguageCombo.Items.Count > 0)
-                LanguageCombo.SelectedIndex = 0;
+            KmsDefaultText.Text = Localization.Get("kmsServerDefault");
 
-            ThemeCombo.SelectedIndex = (current.Theme == "Dark") ? 1 : 0;
+            foreach (var lang in Localization.AvailableLanguages.OrderBy(l => l))
+                AddItem(LanguageCombo, Localization.NameOf(lang), lang, lang == current.Language);
+            AddItem(ThemeCombo, Localization.Get("light"), "Light", current.Theme != "Dark");
+            AddItem(ThemeCombo, Localization.Get("dark"), "Dark", current.Theme == "Dark");
+
             KmsBox.Text = current.KmsServer;
 
             SaveBtn.Click += (s, e) =>
@@ -39,16 +40,24 @@ namespace KmsActivator
                 var kms = (KmsBox.Text ?? "").Trim();
                 if (kms.Length == 0)
                 {
-                    MessageBox.Show(Localization.Get("kmsServerEmpty"), Localization.Get("error"),
-                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    Dialogs.Error(Localization.Get("kmsServerEmpty"));
                     return;
                 }
-                SelectedLanguage = LanguageCombo.SelectedItem as string ?? current.Language;
-                SelectedTheme = (ThemeCombo.SelectedItem as ComboBoxItem)?.Content as string ?? "Light";
+                SelectedLanguage = SelectedTag(LanguageCombo) ?? current.Language;
+                SelectedTheme = SelectedTag(ThemeCombo) ?? "Light";
                 KmsServer = kms;
                 DialogResult = true;
                 Close();
             };
         }
+
+        private static void AddItem(ComboBox combo, string text, string value, bool selected)
+        {
+            var item = new ComboBoxItem { Content = text, Tag = value };
+            combo.Items.Add(item);
+            if (selected) combo.SelectedItem = item;
+        }
+
+        private static string SelectedTag(ComboBox combo) => (combo.SelectedItem as ComboBoxItem)?.Tag as string;
     }
 }

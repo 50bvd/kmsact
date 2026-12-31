@@ -10,6 +10,7 @@ namespace KmsActivator
         public EditionWindow(string currentEditionId)
         {
             InitializeComponent();
+            KmsActivator.Services.ThemeManager.StyleTitleBar(this);
 
             Title = Localization.Get("changeWindowsEdition");
             TitleText.Text = Localization.Get("changeWindowsEdition");

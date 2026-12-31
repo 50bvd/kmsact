@@ -16,12 +16,21 @@ namespace KmsActivator.Services
     /// </summary>
     public static class AppConfig
     {
-        public const string AppVersion = "4.0.1";
+        public const string AppVersion = "4.1.0";
         public const string AppRepo = "50bvd/kmsact";
 
         public static string KmsServer = "kms.50bvd.com";
 
-        public const string OfficeKey = "FXYTK-NJJ8C-GB6DW-3DYQT-6F7TH";
+        /// <summary>
+        /// Office LTSC 2024 products (ODT product id -> KMS client key published by
+        /// Microsoft). The app installs and activates this version only.
+        /// </summary>
+        public static readonly Dictionary<string, string> Office2024Keys = new Dictionary<string, string>
+        {
+            { "ProPlus2024Volume",    "XJ2XN-FW8RK-P4HMP-DKDBV-GCVGB" },
+            { "VisioPro2024Volume",   "B7TN8-FJ8V3-7QYCP-HQPMV-YY89G" },
+            { "ProjectPro2024Volume", "FQQ23-N4YCY-73HQ3-FM9WC-76HF4" },
+        };
 
         public static readonly string[] OfficePaths =
         {

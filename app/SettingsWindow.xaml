@@ -1,42 +1,32 @@
 <Window x:Class="KmsActivator.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Settings"
-        Height="270" Width="440"
+        Style="{StaticResource DialogWindow}"
         WindowStartupLocation="CenterOwner"
-        ResizeMode="NoResize"
-        FontFamily="Segoe UI">
-    <Grid Margin="22">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="130"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
+        Width="480">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Style="{StaticResource DialogHeader}">
+            <TextBlock Name="TitleText" Style="{StaticResource DialogTitle}"/>
+        </Border>
+        <StackPanel Margin="24,20,24,24">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Name="LanguageLabel" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <ComboBox Name="LanguageCombo" Style="{StaticResource ThemedComboBox}" Margin="0,0,0,18"/>
 
-        <TextBlock Name="TitleText" Grid.Row="0" Grid.ColumnSpan="2" Text="Settings" FontSize="18" FontWeight="Bold" Margin="0,0,0,18"/>
+                    <TextBlock Name="ThemeLabel" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <ComboBox Name="ThemeCombo" Style="{StaticResource ThemedComboBox}" Margin="0,0,0,18"/>
 
-        <TextBlock Name="LanguageLabel" Grid.Row="1" Grid.Column="0" Text="Language" VerticalAlignment="Center" Margin="0,6"/>
-        <ComboBox Name="LanguageCombo" Grid.Row="1" Grid.Column="1" Margin="0,6"/>
+                    <TextBlock Name="KmsLabel" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <TextBox Name="KmsBox" Style="{StaticResource ThemedTextBox}"/>
+                    <TextBlock Name="KmsDefaultText" FontSize="12" Style="{StaticResource SecondaryText}" Margin="0,6,0,0"/>
+                </StackPanel>
+            </Border>
 
-        <TextBlock Name="ThemeLabel" Grid.Row="2" Grid.Column="0" Text="Theme" VerticalAlignment="Center" Margin="0,6"/>
-        <ComboBox Name="ThemeCombo" Grid.Row="2" Grid.Column="1" Margin="0,6">
-            <ComboBoxItem Content="Light"/>
-            <ComboBoxItem Content="Dark"/>
-        </ComboBox>
-
-        <TextBlock Name="KmsLabel" Grid.Row="3" Grid.Column="0" Text="KMS Server" VerticalAlignment="Center" Margin="0,6"/>
-        <TextBox Name="KmsBox" Grid.Row="3" Grid.Column="1" Margin="0,6" Padding="4,3"/>
-
-        <StackPanel Grid.Row="5" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Name="SaveBtn" Content="Save" Width="90" Height="30" Margin="0,0,10,0" IsDefault="True"/>
-            <Button Name="CancelBtn" Content="Cancel" Width="90" Height="30" IsCancel="True"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+                <Button Name="CancelBtn" Style="{StaticResource SecondaryButton}" IsCancel="True"/>
+                <Button Name="SaveBtn" Style="{StaticResource PrimaryButton}" IsDefault="True"/>
+            </StackPanel>
         </StackPanel>
-    </Grid>
+    </DockPanel>
 </Window>
