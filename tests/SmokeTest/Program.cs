@@ -138,12 +138,12 @@ internal static class Program
         {
             ThemeManager.Apply(theme);
             await Task.Delay(300);
-            SaveScreenshot(main, "main-" + theme);
+            SaveScreenshot((FrameworkElement)main.Content, "main-" + theme);
         }
         main.Width = main.MinWidth;
         main.Height = main.MinHeight;
         await Task.Delay(300);
-        SaveScreenshot(main, "main-small");
+        SaveScreenshot((FrameworkElement)main.Content, "main-small");
         main.Close();
 
         Directory.Delete(temp, true);
@@ -154,7 +154,7 @@ internal static class Program
         window.Show();
         await Task.Delay(300);
         CheckNotClipped((Visual)window.Content, name);
-        SaveScreenshot(window, name);
+        SaveScreenshot((FrameworkElement)window.Content, name);
 
         var combo = window.FindName("LanguageCombo") as ComboBox;
         if (combo != null)

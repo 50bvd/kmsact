@@ -7,6 +7,7 @@
   terminal-style console, and a progress indicator while a task runs.
 - Settings, edition, Office and message windows now follow the app's light/dark
   theme, and size themselves to their content (the Project checkbox was cut off).
+- French texts have their accents.
 - The 50bvd owls are back in the console.
 - Office: the app now installs **and** activates Office LTSC 2024 only. It
   installed 2024 but activated it with the Office 2021 key. Visio and Project
