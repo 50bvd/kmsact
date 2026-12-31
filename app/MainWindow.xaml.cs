@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using KmsActivator.Services;
+using Localization = KmsActivator.Services.Localization;
 
 namespace KmsActivator
 {
@@ -21,7 +22,7 @@ namespace KmsActivator
             Localization.CurrentLanguage = _settings.Language;
             AppConfig.KmsServer = _settings.KmsServer;
 
-            _log = new Logger(LogBox, StatusText);
+            _log = new Logger(LogTextBox, StatusText);
 
             _actionButtons = new[]
             {

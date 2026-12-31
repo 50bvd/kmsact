@@ -2,6 +2,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using KmsActivator.Services;
+using Localization = KmsActivator.Services.Localization;
 
 namespace KmsActivator
 {
