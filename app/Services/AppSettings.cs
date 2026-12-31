@@ -29,9 +29,11 @@ namespace KmsActivator.Services
                 if (File.Exists(ConfigPath))
                 {
                     var json = File.ReadAllText(ConfigPath);
-                    var data = new JavaScriptSerializer().Deserialize<Dictionary<string, string>>(json);
-                    if (data != null)
+                    var raw = new JavaScriptSerializer().Deserialize<Dictionary<string, string>>(json);
+                    if (raw != null)
                     {
+                        // Versions before 4.0 wrote "KMSServer": ignore key case.
+                        var data = new Dictionary<string, string>(raw, StringComparer.OrdinalIgnoreCase);
                         if (data.ContainsKey("Language") && !string.IsNullOrEmpty(data["Language"])) settings.Language = data["Language"];
                         if (data.ContainsKey("Theme") && !string.IsNullOrEmpty(data["Theme"])) settings.Theme = data["Theme"];
                         if (data.ContainsKey("KmsServer") && !string.IsNullOrEmpty(data["KmsServer"])) settings.KmsServer = data["KmsServer"];

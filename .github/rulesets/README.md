@@ -5,7 +5,7 @@ easy to re-apply.
 
 - `main.json` — protects the default branch: no deletion, no force-push, linear
   history, requires a pull request (0 approvals — solo friendly) and the
-  `PSScriptAnalyzer` check to pass. Repository admins can bypass.
+  `Build WPF (net48)` check to pass. Repository admins can bypass.
 - `dev.json` — lighter: no deletion, no force-push.
 
 ## Apply them (choose one)
@@ -23,6 +23,6 @@ Get-Content .github/rulesets/dev.json  -Raw | gh api --method POST repos/50bvd/k
 ```
 
 ## Note on required checks
-`main.json` requires the `PSScriptAnalyzer` check. If your check appears under a
+`main.json` requires the `Build WPF (net48)` check. If your check appears under a
 different name in the Actions tab, update the `context` value (or pick it from the
 dropdown when importing) so merges are not blocked waiting on a non-existent check.

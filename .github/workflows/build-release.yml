@@ -9,11 +9,12 @@ on:
       version:
         description: 'Version without leading v (e.g. 4.0.0 or 4.0.0-rc1). A "-" marks it as a pre-release.'
         required: true
-        default: '4.0.0'
+        default: '4.0.1'
 
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 30
     permissions:
       contents: write
     env:
@@ -39,6 +40,9 @@ jobs:
         New-Item -ItemType Directory -Path Build -Force | Out-Null
         Copy-Item app/bin/Release/net48/KMS_Activator.exe Build/KMS_Activator.exe -Force
         Write-Host "Built Build/KMS_Activator.exe" -ForegroundColor Green
+
+    - name: Runtime smoke test
+      run: dotnet run --project tests/SmokeTest/SmokeTest.csproj -c Release
 
     - name: Create self-signed certificate for code signing
       shell: powershell
@@ -158,8 +162,7 @@ jobs:
         body: |
           ## KMS Activator v${{ steps.get_version.outputs.VERSION }}
 
-          First **native build**: the app is now a C#/.NET Framework 4.8 WPF
-          application (no PowerShell at runtime), shipped as a single EXE.
+          Native C#/.NET Framework 4.8 WPF application, shipped as a single EXE.
 
           ### Download
           - **KMS_Activator.exe** - native single-file executable, signed by 50bvd

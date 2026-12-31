@@ -14,6 +14,7 @@ jobs:
   build:
     name: Build WPF (net48)
     runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -26,6 +27,9 @@ jobs:
 
       - name: Build
         run: dotnet build app/KmsActivator.csproj -c Release --no-restore
+
+      - name: Runtime smoke test
+        run: dotnet run --project tests/SmokeTest/SmokeTest.csproj -c Release
 
       - name: Upload preview EXE
         uses: actions/upload-artifact@v4
