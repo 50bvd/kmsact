@@ -1,6 +1,6 @@
 # 🔑 KMS Activator
 
-[![Lint](https://github.com/50bvd/kmsact/actions/workflows/lint.yml/badge.svg?branch=main)](https://github.com/50bvd/kmsact/actions/workflows/lint.yml)
+[![.NET build](https://github.com/50bvd/kmsact/actions/workflows/dotnet.yml/badge.svg?branch=main)](https://github.com/50bvd/kmsact/actions/workflows/dotnet.yml)
 [![Release](https://img.shields.io/github/v/release/50bvd/kmsact?include_prereleases&sort=semver)](https://github.com/50bvd/kmsact/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -69,39 +69,41 @@ Open **Settings** to configure:
 ## 🛠️ Development
 
 ### Prerequisites
-- Windows 10/11
-- PowerShell 5.1+
-- .NET Framework 4.7.2+ (provides `csc` for the launcher)
+- Windows 10/11 (.NET Framework 4.8 is preinstalled)
+- .NET SDK 8.0+ (to build; provides the `dotnet` CLI)
 
 ### Build
 ```powershell
 git clone https://github.com/50bvd/kmsact.git
 cd kmsact
-./Compile.ps1     # builds Build/KMS_Activator.exe
-./Run.ps1         # run from source
+dotnet build app/KmsActivator.csproj -c Release   # -> app/bin/Release/net48/KMS_Activator.exe
 ```
 
-The CI release build (`Compile-CI.ps1`) additionally signs the executable — see [CODE_SIGNING.md](CODE_SIGNING.md).
+The CI release build additionally signs the executable — see [CODE_SIGNING.md](CODE_SIGNING.md).
 
 ## 🧱 Project structure
 
 ```
 kmsact/
-├── assets/                 # Icons and images
-├── locales/                # Translations (JSON)
-├── Modules/                # Core modules
-│   ├── ActivationCore.ps1
-│   ├── EditionChanger.ps1
-│   ├── MessageBoxHelper.ps1
-│   ├── OfficeInstaller.ps1
-│   ├── UIHelper.ps1
-│   └── Updater.ps1
-├── Resources/              # Config, themes, languages
-├── UI/                     # XAML interface
-├── src/Launcher.cs         # C# launcher
-├── KMS_Activator_GUI.ps1   # App entry point
-├── Compile.ps1             # Build script
-└── Run.ps1                 # Quick run
+├── app/                        # C# / .NET Framework 4.8 WPF application
+│   ├── KmsActivator.csproj     # Project (net48, single native EXE)
+│   ├── app.manifest            # requireAdministrator + per-monitor DPI
+│   ├── App.xaml                # Application entry point
+│   ├── MainWindow.xaml         # Main UI
+│   ├── SettingsWindow.xaml     # Settings (language / theme / KMS server)
+│   ├── EditionWindow.xaml      # Edition picker
+│   ├── OfficeInstallWindow.xaml# Office component picker
+│   └── Services/               # Core logic
+│       ├── ActivationService.cs   # Activate Windows/Office, uninstall, schedule
+│       ├── EditionService.cs      # Edition change + Core/Home -> Pro upgrade
+│       ├── OfficeInstallService.cs # Office install via ODT
+│       ├── UpdateChecker.cs       # GitHub Releases update check
+│       ├── Localization.cs        # i18n (embedded locales)
+│       ├── ThemeManager.cs        # Light/dark theme
+│       ├── CommandRunner.cs        # Async cscript/schtasks runner
+│       ├── Logger.cs / SystemInfo.cs / AppConfig.cs / AppSettings.cs / Dialogs.cs
+├── locales/                    # Translations (JSON, embedded into the EXE)
+└── icon.ico                    # Application icon
 ```
 
 ## 🤝 Contributing
@@ -137,8 +139,8 @@ author is not responsible for misuse.
 
 ## 🙏 Acknowledgments
 
-- Built with **PowerShell** and **WPF** (Windows Presentation Foundation)
-- Packaged as a single executable via a small C# launcher
+- Built with **C# / .NET Framework 4.8** and **WPF** (Windows Presentation Foundation)
+- Shipped as a single native executable
 
 ---
 

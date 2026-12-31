@@ -20,7 +20,7 @@
 ## Checklist
 
 - [ ] Targets the `dev` branch
-- [ ] The app builds (`Compile-CI.ps1`) and starts
+- [ ] The app builds (`dotnet build app/KmsActivator.csproj -c Release`) and starts
 - [ ] New user-facing strings added to all `locales/*.json`
 - [ ] No secrets, tokens or personal data added
 - [ ] Follows `.editorconfig` and existing style

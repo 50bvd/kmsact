@@ -1,149 +1,108 @@
 # Developer Guide
 
-Technical documentation for MS KMS Activator v3.5.0
+Technical documentation for MS KMS Activator (native build, v4.0.0+)
 
 ## Architecture
 
 ### Tech Stack
-- **C# Launcher** (`src/Launcher.cs`) - Admin elevation + resource extraction
-- **PowerShell** - Main application logic (WPF)
-- **XAML** - User interface (`UI/MainWindow.xaml`)
-- **JSON** - Localization files (`locales/*.json`)
-- **.NET Framework 4.0** - Runtime
+- **C# / .NET Framework 4.8** — application logic
+- **WPF** — user interface (XAML)
+- **JSON** — localization files (`locales/*.json`), embedded into the EXE
+- Single native executable, no runtime download (net48 is preinstalled on Windows 10/11)
 
 ### Project Structure
 
 ```
 kmsact/
-├── src/
-│   └── Launcher.cs              # C# entry point
-├── locales/                     # JSON translations
-│   ├── en.json
-│   ├── fr.json
-│   ├── es.json
-│   ├── de.json
-│   └── it.json
-├── Modules/                     # PowerShell modules
-│   ├── ActivationCore.ps1      # KMS activation logic
-│   ├── EditionChanger.ps1      # Edition upgrade
-│   ├── OfficeInstaller.ps1     # Office install
-│   ├── UIHelper.ps1            # Theme switching
-│   └── MessageBoxHelper.ps1    # Custom dialogs
-├── Resources/                   # Configuration
-│   ├── GlobalInit.ps1
-│   ├── Themes.ps1
-│   └── OfficeConfig.ps1
-├── UI/
-│   └── MainWindow.xaml          # Main window layout
-├── Compile.ps1                  # Build script
-├── Run.ps1                      # Dev runner
-└── icon.ico                     # Application icon
+├── app/
+│   ├── KmsActivator.csproj        # Project (net48, WPF, single native EXE)
+│   ├── app.manifest               # requireAdministrator + per-monitor DPI
+│   ├── App.xaml / App.xaml.cs      # Application entry point
+│   ├── MainWindow.xaml (+ .cs)     # Main window + UI wiring
+│   ├── SettingsWindow.xaml (+ .cs) # Settings (language / theme / KMS server)
+│   ├── EditionWindow.xaml (+ .cs)  # Edition picker
+│   ├── OfficeInstallWindow.xaml    # Office component picker
+│   └── Services/
+│       ├── AppConfig.cs            # Version, repo, KMS server, edition/Office keys
+│       ├── Localization.cs         # i18n (loads embedded locales, English fallback)
+│       ├── ThemeManager.cs         # Light/dark palette swap
+│       ├── Logger.cs               # Console output + status (UI-thread safe)
+│       ├── SystemInfo.cs           # Windows edition/build/arch detection
+│       ├── CommandRunner.cs        # Async cscript/schtasks runner (live output)
+│       ├── ActivationService.cs    # Activate Windows/Office, uninstall, schedule
+│       ├── EditionService.cs       # Edition change + Core/Home -> Pro (changepk)
+│       ├── OfficeInstallService.cs # Office install/uninstall via ODT
+│       ├── UpdateChecker.cs        # GitHub Releases update check
+│       ├── AppSettings.cs          # Persisted settings (%APPDATA%\KMSActivator)
+│       └── Dialogs.cs              # Localized message boxes
+├── locales/                        # JSON translations (en, fr, de, es, it)
+└── icon.ico                        # Application icon
 ```
 
 ## Building
 
-### Local Build
+### Local build
 
 ```powershell
-# Simple build
-.\Compile.ps1
-
-# Output: Build/KMS_Activator.exe
+# Requires the .NET SDK 8.0+ (the app targets .NET Framework 4.8)
+dotnet build app/KmsActivator.csproj -c Release
+# Output: app/bin/Release/net48/KMS_Activator.exe
 ```
 
-The `Compile.ps1` script:
-1. Finds C# compiler (`csc.exe`)
-2. Compiles `src/Launcher.cs`
-3. Embeds PowerShell scripts + XAML + icon
-4. Generates signed EXE
+### CI / CD
 
-### CI/CD Build (GitHub Actions)
-
-Workflow (`.github/workflows/build.yml`) auto-builds on tag push:
-- Generates self-signed certificate
-- Compiles EXE
-- Signs executable
-- Creates GitHub Release
-- Uploads signed EXE
-
-**Required secret**: `CERT_PASSWORD` in GitHub repository settings
+- `.github/workflows/dotnet.yml` — builds the app on every push/PR to `main`/`dev`
+  and uploads a preview EXE artifact.
+- `.github/workflows/build-release.yml` — on a `v*` tag or manual dispatch: builds,
+  signs (self-signed, SignPath-gated), writes `RELEASE_INFO.txt` (SHA256) and
+  publishes the GitHub release.
 
 ## Development
 
-### Running in Dev Mode
+### Adding a new language
 
-```powershell
-# Option 1: With launcher simulation
-.\Run.ps1
-
-# Option 2: Direct PowerShell
-powershell -ExecutionPolicy Bypass -File .\KMS_Activator_GUI.ps1
-```
-
-### Adding a New Language
-
-1. Create `locales/xx.json`:
+1. Create `locales/xx.json` mirroring `en.json` (English is the fallback):
 ```json
 {
   "name": "LanguageName",
   "activateWindows": "Translation...",
-  ...
+  "...": "..."
 }
 ```
+2. That's it — `app/KmsActivator.csproj` embeds `locales/*.json` automatically and
+   `Localization` loads every embedded locale at startup. The Settings dropdown is
+   populated from the available locales.
 
-2. Update `Resources/Languages.ps1` to load JSON:
-```powershell
-$langData = Get-Content "locales\xx.json" | ConvertFrom-Json
-$Global:Languages.xx = $langData
-```
-
-3. Add to Settings dropdown in `KMS_Activator_GUI.ps1`
-
-### Code Style
-
-**PowerShell**:
-- Functions: `Verb-Noun` (e.g., `Enable-Windows`)
-- Variables: `$camelCase` for local, `$Global:PascalCase` for global
-- Indentation: 4 spaces
+### Code style
 
 **C#**:
-- PascalCase for classes, methods
-- camelCase for variables
-- Braces on new line
+- PascalCase for classes/methods, camelCase for locals, `_camelCase` for fields
+- Keep services UI-agnostic; marshal UI updates through `Logger`/the Dispatcher
 
 **XAML**:
 - Element names: PascalCase
-- One attribute per line for complex elements
+- Themed brushes via `{DynamicResource App*Brush}` (swapped by `ThemeManager`)
 
 ## Testing
 
-**Manual checklist**:
-- [x] Windows activation
-- [x] Office activation
-- [x] Edition upgrade
-- [x] Office installation
-- [x] Language switching (test JSON loading)
-- [x] Theme switching
-- [x] Settings persistence
+CI validates a full `dotnet build` (compiles all XAML + C#). Manual checklist on a
+real Windows machine:
+- [ ] Windows activation
+- [ ] Office activation
+- [ ] Edition change / Core→Pro upgrade
+- [ ] Office installation (ODT)
+- [ ] Language switching
+- [ ] Theme switching
+- [ ] Settings persistence
+- [ ] Update check
 
-## Contributing
+## Release process
 
-1. Fork repository
-2. Create feature branch (`git checkout -b feature/name`)
-3. Commit changes
-4. Push to branch
-5. Open Pull Request
-
-## Release Process
-
-1. Update version in `KMS_Activator_GUI.ps1`
-2. Update `CHANGELOG.md`
-3. Commit changes
-4. Create and push tag:
-   ```bash
-   git tag -a v3.5.0 -m "Release v3.5.0"
-   git push origin v3.5.0
-   ```
-5. GitHub Actions automatically builds and creates release
+1. Bump the version in `app/KmsActivator.csproj` (`Version`/`AssemblyVersion`/`FileVersion`)
+   and `app/Services/AppConfig.cs` (`AppVersion`).
+2. Update `CHANGELOG.md`.
+3. Merge to `main`, then run **Actions → Build Release** (workflow_dispatch) with the
+   version, or push a `v<version>` tag. The workflow builds, signs and publishes the
+   release (and creates the tag when dispatched).
 
 **Questions?** [Open an issue](https://github.com/50bvd/kmsact/issues)

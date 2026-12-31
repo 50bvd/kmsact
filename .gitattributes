@@ -4,22 +4,13 @@
 * text=auto
 
 ###############################################################################
-# GitHub Linguist — forcer la prise en compte du XAML du dossier UI/
-# (important: patterns utilisent des /, comme .gitignore)
+# GitHub Linguist — detect XAML
 ###############################################################################
-UI/**/*.xaml linguist-language=XAML linguist-detectable=true linguist-generated=false linguist-vendored=false
-
-# Fallback XAML dans le cas ou y en a ailleurs dans le turfu oui le vaisseau mere b2o
 *.xaml linguist-language=XAML linguist-detectable=true
 
 ###############################################################################
-# Line endings (cohérent Windows / WPF / PowerShell)
+# Line endings (consistent Windows / WPF / .NET)
 ###############################################################################
-# PowerShell
-*.ps1     text eol=crlf
-*.psm1    text eol=crlf
-*.psd1    text eol=crlf
-
 # C# / .NET
 *.cs      text eol=crlf
 *.csproj  text eol=crlf

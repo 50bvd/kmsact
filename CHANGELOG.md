@@ -1,4 +1,28 @@
-# CHANGELOG v3.5
+# Changelog
+
+## Version 4.0.0
+
+### 🚀 Native rewrite
+- **BREAKING/MAJOR**: the app is now a native **C# / .NET Framework 4.8 WPF**
+  application. PowerShell is no longer used at runtime; the app ships as a single
+  native EXE (no payload extraction, no launcher).
+- Fixes the PowerShell taskbar icon and removes the runtime dependency on a
+  PowerShell execution policy.
+- Responsive UI: real asynchronous process handling replaces the `DoEvents` pump.
+
+### Ported (full feature parity)
+- Activate Windows / Activate Office (ospp.vbs disk detection + retry)
+- Uninstall product keys, schedule auto-renewal (schtasks)
+- Change edition + Home/Core → Pro upgrade (changepk)
+- Install Office via the Office Deployment Tool (component picker)
+- Update checker (GitHub Releases) + silent startup check
+- i18n (5 embedded locales), light/dark theme, persisted settings
+- Real-time console, system info, EXE metadata + icon + admin manifest
+
+### Repository
+- Removed the legacy PowerShell sources, build scripts and launcher.
+- CI now builds the C# project (`dotnet`); the release workflow builds, signs and
+  publishes the native EXE.
 
 ## Version 3.5.0 - 2025-12-28
 

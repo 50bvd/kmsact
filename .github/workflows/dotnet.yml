@@ -2,7 +2,7 @@ name: .NET build
 
 on:
   push:
-    branches: [feature/csharp]
+    branches: [main, dev]
   pull_request:
     branches: [main, dev]
   workflow_dispatch:
