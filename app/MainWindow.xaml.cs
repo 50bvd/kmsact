@@ -103,15 +103,42 @@ namespace KmsActivator
 
             SettingsBtn.Click += (s, e) => OpenSettings();
 
-            // Ported in phase 2 (ODT download / DISM upgrade).
-            ChangeEditionBtn.Click += (s, e) => NotYetPorted("Change Edition");
-            InstallOfficeBtn.Click += (s, e) => NotYetPorted("Install Office");
+            ChangeEditionBtn.Click += async (s, e) => await RunAction(ChangeEditionFlow);
+            InstallOfficeBtn.Click += async (s, e) => await RunAction(InstallOfficeFlow);
         }
 
-        private void NotYetPorted(string feature)
+        private async Task ChangeEditionFlow()
         {
-            _log.LogStep(feature + " is not yet available in the native build (coming in a later update).", "WARNING");
-            Dialogs.Info(feature + ": coming soon in the native build.\nUse the PowerShell version for now.");
+            var info = SystemInfo.Get();
+            var isCore = info.EditionId.IndexOf("Core", StringComparison.OrdinalIgnoreCase) >= 0
+                      || info.EditionId.IndexOf("Home", StringComparison.OrdinalIgnoreCase) >= 0;
+
+            if (isCore)
+            {
+                _log.LogStep("Detected Core/Home edition: " + info.EditionId, "WARNING");
+                if (Dialogs.Confirm(Localization.Get("coreHomeDetected")))
+                    await EditionService.UpgradeCoreToProAsync(_log);
+                return;
+            }
+
+            var dlg = new EditionWindow(info.EditionId) { Owner = this };
+            if (dlg.ShowDialog() == true)
+                await EditionService.ChangeToEditionAsync(_log, dlg.SelectedEdition);
+        }
+
+        private async Task InstallOfficeFlow()
+        {
+            if (OfficeInstallService.TestOfficeInstallation())
+            {
+                if (Dialogs.Confirm(Localization.Get("uninstallAndContinue")))
+                    await OfficeInstallService.UninstallExistingOfficeAsync(_log);
+                else
+                    return;
+            }
+
+            var dlg = new OfficeInstallWindow { Owner = this };
+            if (dlg.ShowDialog() == true)
+                await OfficeInstallService.InstallOfficeAsync(_log, dlg.SelectedComponents);
         }
 
         private async Task RunAction(Func<Task> action)
