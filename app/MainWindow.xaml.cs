@@ -40,6 +40,7 @@ namespace KmsActivator
             ApplyTexts();
             PopulateSystemInfo();
             PrintBanner();
+            _ = ActivationService.RepairInsecureRenewalTaskAsync(_log);
             _ = CheckForUpdatesAsync(silent: true);
         }
 
@@ -130,10 +131,8 @@ namespace KmsActivator
         {
             if (OfficeInstallService.TestOfficeInstallation())
             {
-                if (Dialogs.Confirm(Localization.Get("uninstallAndContinue")))
-                    await OfficeInstallService.UninstallExistingOfficeAsync(_log);
-                else
-                    return;
+                if (!Dialogs.Confirm(Localization.Get("uninstallAndContinue"))) return;
+                if (!await OfficeInstallService.UninstallExistingOfficeAsync(_log)) return;
             }
 
             var dlg = new OfficeInstallWindow { Owner = this };

@@ -1,5 +1,24 @@
 # Changelog
 
+## Version 4.0.1
+
+### 🔒 Security
+- The auto-renewal task created by 4.0.0 ran, as SYSTEM, a script stored in
+  `C:\ProgramData\KMSActivator`, which a standard user could take over to gain
+  SYSTEM rights. The command now lives in the task itself. An affected task is
+  detected and replaced when 4.0.1 starts.
+
+### 🐛 Fixes
+- Success is only reported when Windows or Office is actually licensed; failures
+  (including after an edition change) now show an error.
+- A custom KMS server saved by 3.x is kept after upgrading (4.0.0 ignored it).
+- Accented characters display correctly in the console.
+- A failed Office uninstall no longer continues with the installation, and
+  installer errors are reported.
+
+### Repository
+- CI now runs the app's window, command runner and renewal task on Windows.
+
 ## Version 4.0.0
 
 ### 🚀 Native rewrite

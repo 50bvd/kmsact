@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
 using Microsoft.Win32;
@@ -52,9 +53,17 @@ namespace KmsActivator.Services
                 code = await CommandRunner.CscriptAsync(Slmgr, "/ato", WinDir, log);
                 log.LogStep(code == 0 ? "Activation command completed" : "Activation returned code: " + code, code == 0 ? "SUCCESS" : "WARNING");
 
-                log.LogHeader("Activation Complete");
-                log.LogStep("Windows has been activated!", "SUCCESS");
-                Dialogs.Success(Localization.Get("windowsActivated"));
+                if (code == 0 && LicenseStatus.IsLicensed(LicenseStatus.WindowsAppId, log))
+                {
+                    log.LogHeader("Activation Complete");
+                    log.LogStep("Windows has been activated!", "SUCCESS");
+                    Dialogs.Success(Localization.Get("windowsActivated"));
+                }
+                else
+                {
+                    log.LogStep("Windows is not activated - see the output above", "ERROR");
+                    Dialogs.Error(Localization.Get("activationFailed"));
+                }
             }
             catch (Exception ex)
             {
@@ -117,15 +126,28 @@ namespace KmsActivator.Services
                     log.LogStep(code == 0 ? "KMS host configured successfully" : "KMS host configuration returned code: " + code, code == 0 ? "SUCCESS" : "WARNING");
 
                     log.LogStep("Activating Office...", "INFO");
-                    code = await CommandRunner.CscriptAsync(osppPath, "/act", officePath, log);
+                    // ospp.vbs exits with 0 even when activation fails, so watch its output.
+                    var reportedError = false;
+                    code = await CommandRunner.CscriptAsync(osppPath, "/act", officePath, log, line =>
+                    {
+                        if (line.IndexOf("ERROR CODE", StringComparison.OrdinalIgnoreCase) >= 0) reportedError = true;
+                    });
                     log.LogStep(code == 0 ? "Activation command completed" : "Activation returned code: " + code, code == 0 ? "SUCCESS" : "WARNING");
 
                     log.LogStep("Querying Office license status...", "INFO");
                     await CommandRunner.CscriptAsync(osppPath, "/dstatus", officePath, log);
 
-                    log.LogHeader("Activation Complete");
-                    log.LogStep("Office activation sequence finished.", "SUCCESS");
-                    Dialogs.Success(Localization.Get("officeActivated"));
+                    if (code == 0 && !reportedError && LicenseStatus.IsLicensed(LicenseStatus.OfficeAppId, log))
+                    {
+                        log.LogHeader("Activation Complete");
+                        log.LogStep("Office has been activated!", "SUCCESS");
+                        Dialogs.Success(Localization.Get("officeActivated"));
+                    }
+                    else
+                    {
+                        log.LogStep("Office is not activated - see the output above", "ERROR");
+                        Dialogs.Error(Localization.Get("activationFailed"));
+                    }
                 }
                 else
                 {
@@ -195,31 +217,12 @@ namespace KmsActivator.Services
 
             try
             {
-                const string taskName = "MS KMS Activation Renewal";
-                log.LogStep("Task name: " + taskName, "INFO");
+                log.LogStep("Task name: " + RenewalTaskName, "INFO");
                 log.LogStep("Schedule: Every 4 weeks on Monday at 9:00 AM", "INFO");
 
-                // Build a small .cmd the task runs, so quoting stays simple.
-                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "KMSActivator");
-                Directory.CreateDirectory(dir);
-                var cmdPath = Path.Combine(dir, "renew.cmd");
-
-                var script = "@echo off\r\n";
-                script += "cscript //nologo \"%windir%\\system32\\slmgr.vbs\" /ato\r\n";
-                foreach (var path in AppConfig.OfficePaths)
-                {
-                    if (File.Exists(Path.Combine(path, "ospp.vbs")))
-                    {
-                        script += "cd /d \"" + path + "\" && cscript //nologo ospp.vbs /act\r\n";
-                        log.LogStep("Office found - adding to scheduled task", "INFO");
-                        break;
-                    }
-                }
-                File.WriteAllText(cmdPath, script);
-
-                var args = "/Create /TN \"" + taskName + "\" /TR \"\\\"" + cmdPath + "\\\"\" " +
-                           "/SC WEEKLY /MO 4 /D MON /ST 09:00 /RU SYSTEM /RL HIGHEST /F";
-                var code = await CommandRunner.RunAsync("schtasks.exe", args, null, log);
+                var osppPath = FindOspp();
+                if (osppPath != null) log.LogStep("Office found - adding to scheduled task", "INFO");
+                var code = await CreateRenewalTaskAsync(log, osppPath);
 
                 if (code == 0)
                 {
@@ -240,6 +243,76 @@ namespace KmsActivator.Services
             finally
             {
                 log.SetStatus("Ready");
+            }
+        }
+
+        public const string RenewalTaskName = "MS KMS Activation Renewal";
+
+        private static string FindOspp()
+        {
+            foreach (var path in AppConfig.OfficePaths)
+            {
+                var candidate = Path.Combine(path, "ospp.vbs");
+                if (File.Exists(candidate)) return candidate;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Registers the renewal task. It runs as SYSTEM, so its command lives in
+        /// the task itself and only uses admin-protected paths: never point it at a
+        /// file in a folder that standard users can create or modify.
+        /// </summary>
+        public static Task<int> CreateRenewalTaskAsync(Logger log, string osppPath)
+        {
+            var system = Environment.SystemDirectory;
+            var cscript = Path.Combine(system, "cscript.exe");
+            var command = Path.Combine(system, "cmd.exe") + " /c " + cscript + " //nologo " + Slmgr + " /ato";
+            if (osppPath != null)
+                command += " & " + cscript + " //nologo \\\"" + osppPath + "\\\" /act";
+
+            var args = "/Create /TN \"" + RenewalTaskName + "\" /TR \"" + command + "\" " +
+                       "/SC WEEKLY /MO 4 /D MON /ST 09:00 /RU SYSTEM /RL HIGHEST /F";
+            return CommandRunner.RunAsync(Path.Combine(system, "schtasks.exe"), args, null, log);
+        }
+
+        /// <summary>
+        /// Version 4.0.0 made the task run a script from ProgramData, which a
+        /// standard user could tamper with. Replace such a task with a safe one.
+        /// </summary>
+        public static async Task RepairInsecureRenewalTaskAsync(Logger log)
+        {
+            try
+            {
+                if (!await Task.Run(() => IsRenewalTaskInsecure())) return;
+
+                log.LogStep("The renewal task created by version 4.0.0 is insecure - replacing it", "WARNING");
+                var code = await CreateRenewalTaskAsync(log, FindOspp());
+                log.LogStep(code == 0
+                    ? "Renewal task replaced"
+                    : "Could not replace it: delete the task \"" + RenewalTaskName + "\" manually",
+                    code == 0 ? "SUCCESS" : "ERROR");
+            }
+            catch (Exception ex)
+            {
+                log.LogStep("Could not check the renewal task: " + ex.Message, "WARNING");
+            }
+        }
+
+        public static bool IsRenewalTaskInsecure()
+        {
+            var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "schtasks.exe"),
+                "/Query /TN \"" + RenewalTaskName + "\" /XML")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+            };
+            using (var proc = Process.Start(psi))
+            {
+                var xml = proc.StandardOutput.ReadToEnd();
+                proc.WaitForExit();
+                return proc.ExitCode == 0 && xml.IndexOf("renew.cmd", StringComparison.OrdinalIgnoreCase) >= 0;
             }
         }
 

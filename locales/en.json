@@ -49,6 +49,7 @@
     "installOfficeLTSC":  "Install Office LTSC 2024",
     "windowsActivated":  "Windows activated successfully!",
     "officeActivated":  "Office activated successfully!",
+    "activationFailed":  "Activation failed. See the console for details.",
     "confirm":  "Confirm",
     "uninstallKeysConfirm":  "Are you sure you want to uninstall all product keys?",
     "logCleared":  "Console cleared",

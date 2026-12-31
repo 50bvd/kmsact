@@ -41,7 +41,8 @@ namespace KmsActivator.Services
             return extractPath;
         }
 
-        public static async Task UninstallExistingOfficeAsync(Logger log)
+        /// <summary>Returns true only when the uninstaller reported success.</summary>
+        public static async Task<bool> UninstallExistingOfficeAsync(Logger log)
         {
             try
             {
@@ -52,13 +53,16 @@ namespace KmsActivator.Services
 
                 log.LogStep("Launching Office uninstaller...", "INFO");
                 var setup = Path.Combine(extractPath, "setup.exe");
-                await CommandRunner.RunAsync(setup, "/configure \"" + xmlPath + "\"", null, log);
+                var code = await CommandRunner.RunAsync(setup, "/configure \"" + xmlPath + "\"", null, log);
+                if (code != 0) throw new Exception("setup.exe, code " + code);
                 log.LogStep("Uninstallation completed", "SUCCESS");
+                return true;
             }
             catch (Exception ex)
             {
                 log.LogStep("Failed to uninstall Office: " + ex.Message, "ERROR");
                 Dialogs.Error(Localization.Get("failedToUninstall") + ": " + ex.Message);
+                return false;
             }
         }
 
@@ -81,7 +85,8 @@ namespace KmsActivator.Services
 
                 log.LogStep("Launching Office installer (this can take 15-30 min)...", "INFO");
                 var setup = Path.Combine(extractPath, "setup.exe");
-                await CommandRunner.RunAsync(setup, "/configure \"" + xmlPath + "\"", null, log);
+                var code = await CommandRunner.RunAsync(setup, "/configure \"" + xmlPath + "\"", null, log);
+                if (code != 0) throw new Exception("setup.exe, code " + code);
                 log.LogStep("Installation completed", "SUCCESS");
 
                 if (TestOfficeInstallation())

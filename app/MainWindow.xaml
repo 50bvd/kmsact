@@ -132,7 +132,7 @@
             <Grid>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                     <TextBlock Text="MS KMS Activator" FontSize="18" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
-                    <TextBlock Name="VersionBadge" Text="v4.0.0" FontSize="12" Foreground="White" VerticalAlignment="Center" Margin="10,0,0,0" Opacity="0.8"/>
+                    <TextBlock Name="VersionBadge" Text="v4.0.1" FontSize="12" Foreground="White" VerticalAlignment="Center" Margin="10,0,0,0" Opacity="0.8"/>
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

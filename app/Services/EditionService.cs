@@ -34,7 +34,8 @@ namespace KmsActivator.Services
 
                 log.LogStep(Localization.Get("installingProductKey"), "INFO");
                 var code = await CommandRunner.CscriptAsync(Slmgr, "/ipk " + key, WinDir, log);
-                if (code == 0) log.LogStep(Localization.Get("productKeyInstalled"), "SUCCESS");
+                if (code != 0) throw new Exception("slmgr /ipk, code " + code);
+                log.LogStep(Localization.Get("productKeyInstalled"), "SUCCESS");
 
                 log.LogStep(Localization.Get("settingKmsServer"), "INFO");
                 code = await CommandRunner.CscriptAsync(Slmgr, "/skms " + AppConfig.KmsServer, WinDir, log);
@@ -42,10 +43,15 @@ namespace KmsActivator.Services
 
                 log.LogStep(Localization.Get("activatingWindows", edition), "INFO");
                 code = await CommandRunner.CscriptAsync(Slmgr, "/ato", WinDir, log);
-                if (code == 0)
+                if (code == 0 && LicenseStatus.IsLicensed(LicenseStatus.WindowsAppId, log))
                 {
                     log.LogStep(Localization.Get("activationSuccessful"), "SUCCESS");
                     Dialogs.Success(Localization.Get("editionChangeSuccess", edition));
+                }
+                else
+                {
+                    log.LogStep("Windows is not activated - see the output above", "ERROR");
+                    Dialogs.Error(Localization.Get("activationFailed"));
                 }
             }
             catch (Exception ex)
