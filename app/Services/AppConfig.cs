@@ -16,7 +16,7 @@ namespace KmsActivator.Services
     /// </summary>
     public static class AppConfig
     {
-        public const string AppVersion = "3.6.0";
+        public const string AppVersion = "4.0.0";
         public const string AppRepo = "50bvd/kmsact";
 
         public static string KmsServer = "kms.50bvd.com";

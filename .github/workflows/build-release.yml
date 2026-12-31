@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version without leading v (e.g. 3.6.0-rc1). A "-" marks it as a pre-release.'
+        description: 'Version without leading v (e.g. 4.0.0 or 4.0.0-rc1). A "-" marks it as a pre-release.'
         required: true
-        default: '3.6.0-rc1'
+        default: '4.0.0'
 
 jobs:
   build:
@@ -25,146 +25,54 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v7
 
-    - name: Validate scripts and XAML
-      shell: powershell
-      run: |
-        $fail = $false
-        Write-Host "== PowerShell parse ==" -ForegroundColor Cyan
-        Get-ChildItem -Recurse -Filter *.ps1 -Path . | Where-Object { $_.FullName -notmatch '\\Build\\' } | ForEach-Object {
-          $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errors) | Out-Null
-          if ($errors -and $errors.Count -gt 0) {
-            $script:fail = $true
-            Write-Host "PARSE ERRORS in $($_.FullName):" -ForegroundColor Red
-            $errors | ForEach-Object { Write-Host "  [line $($_.Extent.StartLineNumber)] $($_.Message)" -ForegroundColor Red }
-          } else {
-            Write-Host "ok: $($_.Name)" -ForegroundColor Green
-          }
-        }
-        Write-Host "== Startup smoke test (load window + theme + logging) ==" -ForegroundColor Cyan
-        $root = (Get-Location).Path
-        $sb = {
-          param($root)
-          Add-Type -AssemblyName PresentationFramework
-          Add-Type -AssemblyName WindowsBase
-          $errbag = New-Object System.Collections.ArrayList
-          # Dot-source the same modules the app loads at startup.
-          . "$root\Resources\GlobalInit.ps1"
-          . "$root\Resources\Themes.ps1"
-          . "$root\Modules\UIHelper.ps1"
-          . "$root\Modules\ActivationCore.ps1"
-          . "$root\Modules\Updater.ps1"
-          # Load the real window.
-          $content = Get-Content "$root\UI\MainWindow.xaml" -Raw -Encoding UTF8
-          $reader = [System.Xml.XmlReader]::Create([System.IO.StringReader]$content)
-          $window = [Windows.Markup.XamlReader]::Load($reader)
-          $Global:MainWindow = $window
-          $Global:LogBox = $window.FindName("LogTextBox")
-          # Capture any exception raised on the dispatcher (e.g. a bad BeginInvoke
-          # overload throwing when the queued log action runs).
-          $disp = [System.Windows.Threading.Dispatcher]::CurrentDispatcher
-          $disp.add_UnhandledException([System.Windows.Threading.DispatcherUnhandledExceptionEventHandler]{
-            param($s, $e) [void]$errbag.Add($e.Exception.ToString()); $e.Handled = $true
-          })
-          # Exercise the real startup runtime paths.
-          Write-Log "smoke test line 1" "Green"
-          Write-Log "smoke test line 2" "Cyan"
-          Apply-Theme -Theme "Dark"
-          Apply-Theme -Theme "Light"
-          # Pump the dispatcher so queued BeginInvoke operations actually execute.
-          $frame = New-Object System.Windows.Threading.DispatcherFrame
-          [void]$disp.BeginInvoke([System.Windows.Threading.DispatcherPriority]::ApplicationIdle, [action]{ $frame.Continue = $false })
-          [System.Windows.Threading.Dispatcher]::PushFrame($frame)
-          if ($errbag.Count -gt 0) { throw ("Dispatcher exceptions during startup: " + ($errbag -join ' || ')) }
-          # Guard against the "empty console" regression: Write-Log must actually
-          # append visible text to the log box.
-          if (-not $Global:LogBox.Text.Contains('smoke test line 1')) {
-            throw 'Console/log box did not render text written via Write-Log'
-          }
-          return "SMOKE_OK"
-        }
-        $rs = [runspacefactory]::CreateRunspace(); $rs.ApartmentState = 'STA'; $rs.ThreadOptions = 'ReuseThread'; $rs.Open()
-        $psx = [powershell]::Create(); $psx.Runspace = $rs
-        [void]$psx.AddScript($sb).AddArgument($root)
-        $out = $psx.Invoke()
-        if ($psx.HadErrors) {
-          $fail = $true
-          Write-Host "SMOKE TEST FAILED:" -ForegroundColor Red
-          $psx.Streams.Error | ForEach-Object { Write-Host "  $($_.Exception.Message)" -ForegroundColor Red }
-        } else {
-          Write-Host "Smoke test OK: $out" -ForegroundColor Green
-        }
-        if ($fail) { throw "Validation failed" }
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
 
-    - name: Install PS2EXE
+    - name: Build native EXE (.NET Framework 4.8 WPF)
       shell: powershell
       run: |
-        Install-Module -Name ps2exe -Force -Scope CurrentUser
-        
+        dotnet restore app/KmsActivator.csproj
+        dotnet build app/KmsActivator.csproj -c Release --no-restore
+        if ($LASTEXITCODE -ne 0) { throw "Build failed" }
+        New-Item -ItemType Directory -Path Build -Force | Out-Null
+        Copy-Item app/bin/Release/net48/KMS_Activator.exe Build/KMS_Activator.exe -Force
+        Write-Host "Built Build/KMS_Activator.exe" -ForegroundColor Green
+
     - name: Create self-signed certificate for code signing
       shell: powershell
       run: |
         Write-Host "Creating self-signed certificate for 50bvd..." -ForegroundColor Cyan
-        
-        # Create certificate with proper attributes
         $cert = New-SelfSignedCertificate `
           -Type CodeSigningCert `
           -Subject "CN=50bvd, O=50bvd, C=FR" `
           -CertStoreLocation Cert:\CurrentUser\My `
           -NotAfter (Get-Date).AddYears(5) `
           -KeyExportPolicy Exportable
-        
         Write-Host "Certificate created: $($cert.Thumbprint)" -ForegroundColor Green
-        Write-Host "Subject: $($cert.Subject)" -ForegroundColor White
-        
-        # Export to PFX
-        $certPassword = ConvertTo-SecureString "50bvd2025" -AsPlainText -Force
-        $pfxPath = "$env:TEMP\50bvd_CodeSigning.pfx"
-        Export-PfxCertificate -Cert $cert -FilePath $pfxPath -Password $certPassword | Out-Null
-        
-        Write-Host "Certificate exported to: $pfxPath" -ForegroundColor Green
-        
-        # Add to Trusted Root (so Windows trusts it)
-        try {
-          $store = New-Object System.Security.Cryptography.X509Certificates.X509Store("Root", "LocalMachine")
-          $store.Open("ReadWrite")
-          $store.Add($cert)
-          $store.Close()
-          Write-Host "Certificate added to Trusted Root" -ForegroundColor Green
-        } catch {
-          Write-Host "Warning: Could not add to Trusted Root: $_" -ForegroundColor Yellow
-        }
-        
-        # Save certificate info for later steps
         echo "CERT_THUMBPRINT=$($cert.Thumbprint)" >> $env:GITHUB_ENV
-        echo "CERT_PFX_PATH=$pfxPath" >> $env:GITHUB_ENV
-        
-    - name: Build executable with signing
+
+    - name: Sign executable
       shell: powershell
       run: |
-        Write-Host "Building and signing KMS_Activator.exe..." -ForegroundColor Cyan
-        
-        # Run compilation (skip interactive signing prompt)
-        $env:AUTO_SIGN = "true"
-        $env:CERT_PATH = $env:CERT_PFX_PATH
-        $env:CERT_PASSWORD = "50bvd2025"
-        
-        # Compile without interactive prompts
-        .\Compile-CI.ps1
-        
+        $cert = Get-ChildItem "Cert:\CurrentUser\My\$env:CERT_THUMBPRINT"
+        Write-Host "Signing Build\KMS_Activator.exe..." -ForegroundColor Cyan
+        try {
+          Set-AuthenticodeSignature -FilePath "Build\KMS_Activator.exe" -Certificate $cert -TimestampServer "http://timestamp.digicert.com" | Out-Null
+        } catch {
+          Write-Host "Timestamped signing failed ($_); signing without timestamp" -ForegroundColor Yellow
+          Set-AuthenticodeSignature -FilePath "Build\KMS_Activator.exe" -Certificate $cert | Out-Null
+        }
+
     - name: Verify signature
       shell: powershell
       run: |
         $signature = Get-AuthenticodeSignature "Build\KMS_Activator.exe"
-        
-        Write-Host "`nSignature Information:" -ForegroundColor Cyan
-        Write-Host "  Status: $($signature.Status)" -ForegroundColor $(if ($signature.Status -eq 'Valid') { 'Green' } else { 'Yellow' })
-        Write-Host "  Signer: $($signature.SignerCertificate.Subject)" -ForegroundColor White
-        Write-Host "  Issuer: $($signature.SignerCertificate.Issuer)" -ForegroundColor White
-        Write-Host "  Valid Until: $($signature.SignerCertificate.NotAfter)" -ForegroundColor White
-        
+        Write-Host "Status: $($signature.Status)" -ForegroundColor $(if ($signature.Status -eq 'Valid') { 'Green' } else { 'Yellow' })
+        Write-Host "Signer: $($signature.SignerCertificate.Subject)" -ForegroundColor White
         if ($signature.Status -ne 'Valid') {
-          Write-Host "Warning: Signature status is not Valid" -ForegroundColor Yellow
+          Write-Host "Warning: Signature status is not Valid (expected for a self-signed cert on a clean runner)" -ForegroundColor Yellow
         }
 
     # --- Optional: replace the self-signed signature with a SignPath Foundation
@@ -211,6 +119,21 @@ jobs:
         echo "PRERELEASE=$pre" >> $env:GITHUB_OUTPUT
         Write-Host "Resolved version=$version tag=$tag prerelease=$pre"
 
+    - name: Generate RELEASE_INFO.txt
+      shell: powershell
+      run: |
+        $hash = (Get-FileHash "Build\KMS_Activator.exe" -Algorithm SHA256).Hash
+        $sig = Get-AuthenticodeSignature "Build\KMS_Activator.exe"
+        $lines = @(
+          "MS KMS Activator v${{ steps.get_version.outputs.VERSION }}",
+          "Built (UTC): $((Get-Date).ToUniversalTime().ToString('u'))",
+          "Runtime: .NET Framework 4.8 (native WPF, single EXE)",
+          "SHA256: $hash",
+          "Signer: $($sig.SignerCertificate.Subject)"
+        )
+        $lines | Out-File -FilePath "Build\RELEASE_INFO.txt" -Encoding UTF8
+        Get-Content "Build\RELEASE_INFO.txt" | Write-Host
+
     - name: Upload build artifact
       uses: actions/upload-artifact@v7
       with:
@@ -234,20 +157,22 @@ jobs:
         generate_release_notes: true
         body: |
           ## KMS Activator v${{ steps.get_version.outputs.VERSION }}
-          
+
+          First **native build**: the app is now a C#/.NET Framework 4.8 WPF
+          application (no PowerShell at runtime), shipped as a single EXE.
+
           ### Download
-          - **KMS_Activator.exe** - Signed executable (Code signed by 50bvd)
-          
+          - **KMS_Activator.exe** - native single-file executable, signed by 50bvd
+
           ### Verification
-          - **SHA256**: See RELEASE_INFO.txt
-          - **Signed by**: 50bvd
-          - **Certificate**: Self-signed (valid for 5 years)
-          
+          - **SHA256**: see RELEASE_INFO.txt
+          - **Signed by**: 50bvd (self-signed until SignPath onboarding completes)
+
           ### Installation
           1. Download KMS_Activator.exe
           2. Run as Administrator
-          3. If Windows SmartScreen appears, click "More info" → "Run anyway"
-          
+          3. If Windows SmartScreen appears, click "More info" -> "Run anyway"
+
           ### What's New
           See [CHANGELOG.md](https://github.com/50bvd/kmsact/blob/main/CHANGELOG.md)
       env:
