@@ -173,7 +173,7 @@ internal static class Program
     {
         var element = visual as FrameworkElement;
         if (element is StackPanel || element is CheckBox || element is Button)
-            Check(LayoutInformation.GetLayoutClip(element) == null,
+            Check(System.Windows.Controls.Primitives.LayoutInformation.GetLayoutClip(element) == null,
                 name + ": " + element.GetType().Name + " " + element.Name + " is not cut off");
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(visual); i++)
         {

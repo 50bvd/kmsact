@@ -15,7 +15,7 @@
                 <StackPanel>
                     <TextBlock Name="SuiteHeader" FontSize="15" FontWeight="Bold" Margin="0,0,0,12"/>
                     <CheckBox Name="ProPlusCheck" Content="Office LTSC Professional Plus 2024" Style="{StaticResource ThemedCheckBox}" IsChecked="True"/>
-                    <TextBlock Text="Word, Excel, PowerPoint, Outlook, Access" FontSize="12" Style="{StaticResource SecondaryText}" Margin="30,4,0,0"/>
+                    <TextBlock Text="Word, Excel, PowerPoint, Outlook, OneNote, Access" FontSize="12" Style="{StaticResource SecondaryText}" Margin="30,4,0,0"/>
                 </StackPanel>
             </Border>
 
