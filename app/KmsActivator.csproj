@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>KMS_Activator</AssemblyName>
+    <RootNamespace>KmsActivator</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\icon.ico</ApplicationIcon>
+
+    <!-- Version metadata: appears in the EXE's Details tab and the UAC prompt. -->
+    <Company>50bvd</Company>
+    <Authors>50bvd</Authors>
+    <Product>MS KMS Activator</Product>
+    <Description>KMS activation GUI for Windows and Office</Description>
+    <Copyright>Copyright (c) 50bvd</Copyright>
+    <Version>3.6.0</Version>
+    <AssemblyVersion>3.6.0.0</AssemblyVersion>
+    <FileVersion>3.6.0.0</FileVersion>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+
+</Project>
