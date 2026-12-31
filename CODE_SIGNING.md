@@ -2,11 +2,12 @@
 
 ## What the build does today (free, no setup)
 
-`Compile-CI.ps1` (run by the release workflow) already:
+The release workflow (`.github/workflows/build-release.yml`) already:
 
-- Embeds **version metadata** in `KMS_Activator.exe` (`CompanyName = 50bvd`,
-  `ProductName = MS KMS Activator`, description, version). Your name shows in
-  *File → Properties → Details* and in the UAC prompt, with no certificate.
+- Embeds **version metadata** in `KMS_Activator.exe` via the project file
+  (`Company = 50bvd`, `Product = MS KMS Activator`, description, version). Your
+  name shows in *File → Properties → Details* and in the UAC prompt, with no
+  certificate.
 - Applies a **self-signed** Authenticode signature (subject `50bvd`) with a
   timestamp. This is *not* trusted on other machines, so Windows still shows
   "Unknown publisher" elsewhere — it only proves integrity.
