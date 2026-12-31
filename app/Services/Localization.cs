@@ -66,6 +66,12 @@ namespace KmsActivator.Services
         /// <summary>Available language codes (e.g. en, fr, de, es, it).</summary>
         public static IEnumerable<string> AvailableLanguages => Languages.Keys;
 
+        /// <summary>The language's own name (e.g. "English" for en).</summary>
+        public static string NameOf(string language)
+        {
+            return Languages.TryGetValue(language, out var strings) && strings.TryGetValue("name", out var name) ? name : language;
+        }
+
         /// <summary>Resolve a key: current language, then English, then the key itself.</summary>
         public static string Get(string key)
         {

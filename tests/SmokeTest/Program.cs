@@ -3,10 +3,14 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using KmsActivator;
 using KmsActivator.Services;
+using Localization = KmsActivator.Services.Localization;
 
 /// <summary>
 /// Runs the real app code on Windows. Meant for CI: it writes the app's config
@@ -17,6 +21,11 @@ internal static class Program
     [STAThread]
     private static int Main()
     {
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/KMS_Activator;component/Theme.xaml"),
+        });
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
         var frame = new DispatcherFrame();
         Exception error = null;
@@ -93,19 +102,96 @@ internal static class Program
             await CommandRunner.RunAsync("schtasks.exe", "/Delete /TN \"" + ActivationService.RenewalTaskName + "\" /F", null, log);
         }
 
-        // Every window really loads; the main one is shown so that Loaded runs.
-        new SettingsWindow(AppSettings.Load());
-        new EditionWindow("Professional");
-        new OfficeInstallWindow();
+        // Office: 2024 is installed and activated with its own keys.
+        var all = new[] { "ProPlus2024Volume", "VisioPro2024Volume", "ProjectPro2024Volume" };
+        var xmlDoc = System.Xml.Linq.XDocument.Parse(OfficeInstallService.BuildInstallXml(all));
+        Check((string)xmlDoc.Root.Element("Add").Attribute("Channel") == "PerpetualVL2024", "Office 2024 channel");
+        foreach (var product in xmlDoc.Descendants("Product"))
+            Check((string)product.Attribute("PIDKEY") == AppConfig.Office2024Keys[(string)product.Attribute("ID")], "key of " + product.Attribute("ID"));
+        Check(ActivationService.GetOffice2024Products("ProPlus2024Volume,VisioPro2024Volume").Count == 2, "2024 products are detected");
+        Check(ActivationService.GetOffice2024Products("ProPlus2021Volume").Count == 0, "Office 2021 is refused");
+        Check(ActivationService.GetOffice2024Products(null).Count == 1, "unknown products fall back to the suite");
+        var odt = await OfficeInstallService.DownloadAndExtractOdtAsync(log);
+        Check(File.Exists(Path.Combine(odt, "setup.exe")), "Office Deployment Tool downloads and extracts");
+
+        // Every window loads in both themes with nothing cut off.
+        foreach (var theme in new[] { "Light", "Dark" })
+        {
+            ThemeManager.Apply(theme);
+            var settings = AppSettings.Load();
+            settings.Theme = theme;
+            await CheckDialog(new SettingsWindow(settings), "settings-" + theme);
+            await CheckDialog(new EditionWindow("Professional"), "edition-" + theme);
+            await CheckDialog(new OfficeInstallWindow(), "office-" + theme);
+            await CheckDialog(new MessageWindow(Localization.Get("coreHomeDetected"), Localization.Get("confirm"), MessageKind.Question), "question-" + theme);
+            await CheckDialog(new MessageWindow(Localization.Get("activationFailed"), Localization.Get("error"), MessageKind.Error), "error-" + theme);
+        }
+
         var main = new MainWindow();
         main.Show();
         await Task.Delay(3000);
         var console = (TextBox)main.FindName("LogTextBox");
         Console.WriteLine(console.Text);
         Check(console.Text.Contains("[SUCCESS]"), "main window starts and logs");
+        Check(console.Text.Contains("(  V  ) MS KMS Activation (  V  )"), "owls are in the console");
+        foreach (var theme in new[] { "Light", "Dark" })
+        {
+            ThemeManager.Apply(theme);
+            await Task.Delay(300);
+            SaveScreenshot((FrameworkElement)main.Content, "main-" + theme);
+        }
+        main.Width = main.MinWidth;
+        main.Height = main.MinHeight;
+        await Task.Delay(300);
+        SaveScreenshot((FrameworkElement)main.Content, "main-small");
         main.Close();
 
         Directory.Delete(temp, true);
+    }
+
+    private static async Task CheckDialog(Window window, string name)
+    {
+        window.Show();
+        await Task.Delay(300);
+        CheckNotClipped((Visual)window.Content, name);
+        SaveScreenshot((FrameworkElement)window.Content, name);
+
+        var combo = window.FindName("LanguageCombo") as ComboBox;
+        if (combo != null)
+        {
+            combo.IsDropDownOpen = true;
+            await Task.Delay(300);
+            var popup = (System.Windows.Controls.Primitives.Popup)combo.Template.FindName("PART_Popup", combo);
+            SaveScreenshot((FrameworkElement)popup.Child, name + "-list");
+            combo.IsDropDownOpen = false;
+        }
+        window.Close();
+        Console.WriteLine("ok    window " + name);
+    }
+
+    private static void CheckNotClipped(Visual visual, string name)
+    {
+        var element = visual as FrameworkElement;
+        if (element is StackPanel || element is CheckBox || element is Button)
+            Check(System.Windows.Controls.Primitives.LayoutInformation.GetLayoutClip(element) == null,
+                name + ": " + element.GetType().Name + " " + element.Name + " is not cut off");
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(visual); i++)
+        {
+            var child = VisualTreeHelper.GetChild(visual, i) as Visual;
+            if (child != null) CheckNotClipped(child, name);
+        }
+    }
+
+    private static void SaveScreenshot(FrameworkElement element, string name)
+    {
+        var dir = Environment.GetEnvironmentVariable("SMOKE_SCREENSHOTS");
+        if (string.IsNullOrEmpty(dir)) return;
+        Directory.CreateDirectory(dir);
+        var bitmap = new RenderTargetBitmap((int)element.ActualWidth, (int)element.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(element);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using (var file = File.Create(Path.Combine(dir, name + ".png"))) encoder.Save(file);
     }
 
     private static string QueryTask()

@@ -30,6 +30,16 @@ jobs:
 
       - name: Runtime smoke test
         run: dotnet run --project tests/SmokeTest/SmokeTest.csproj -c Release
+        env:
+          SMOKE_SCREENSHOTS: ${{ github.workspace }}/screenshots
+
+      - name: Upload window screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: ignore
 
       - name: Upload preview EXE
         uses: actions/upload-artifact@v4

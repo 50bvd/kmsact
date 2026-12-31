@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Windows;
+using KmsActivator.Services;
 using Localization = KmsActivator.Services.Localization;
 
 namespace KmsActivator
@@ -11,6 +12,7 @@ namespace KmsActivator
         public OfficeInstallWindow()
         {
             InitializeComponent();
+            ThemeManager.StyleTitleBar(this);
 
             Title = Localization.Get("installOfficeLTSC");
             TitleText.Text = Localization.Get("installOfficeLTSC");
@@ -29,8 +31,7 @@ namespace KmsActivator
 
                 if (components.Count == 0)
                 {
-                    MessageBox.Show(Localization.Get("selectOneComponent"), Localization.Get("noSelection"),
-                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Dialogs.Warning(Localization.Get("selectOneComponent"), "noSelection");
                     return;
                 }
 

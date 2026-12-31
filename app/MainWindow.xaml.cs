@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using KmsActivator.Services;
 using Localization = KmsActivator.Services.Localization;
 
@@ -13,12 +14,16 @@ namespace KmsActivator
         private Logger _log;
         private AppSettings _settings;
         private Button[] _actionButtons;
+        private readonly Brush _readyDot;
 
         public MainWindow()
         {
-            InitializeComponent();
-
             _settings = AppSettings.Load();
+            ThemeManager.Apply(_settings.Theme);
+            InitializeComponent();
+            ThemeManager.StyleTitleBar(this);
+            _readyDot = StatusDot.Fill;
+
             Localization.CurrentLanguage = _settings.Language;
             AppConfig.KmsServer = _settings.KmsServer;
 
@@ -36,7 +41,6 @@ namespace KmsActivator
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
-            ThemeManager.Apply(this, _settings.Theme);
             ApplyTexts();
             PopulateSystemInfo();
             PrintBanner();
@@ -62,20 +66,29 @@ namespace KmsActivator
             ClearLogText.Text = Localization.Get("clearLog");
             CheckUpdateText.Text = Localization.Get("checkUpdate");
 
-            SettingsBtn.ToolTip = Localization.Get("settings");
+            SettingsText.Text = Localization.Get("settings");
         }
 
         private void PopulateSystemInfo()
         {
             var info = SystemInfo.Get();
             VersionLabel.Text = info.Family;
+            ActivateWindowsSub.Text = info.Family + " " + info.EditionId;
             EditionLabel.Text = info.EditionId;
             BuildLabel.Text = info.CurrentBuild + (string.IsNullOrEmpty(info.Ubr) ? "" : "." + info.Ubr);
             ArchLabel.Text = info.Architecture;
         }
 
+        private const string AsciiArt =
+@"  ___                       ___
+ (o o)                     (o o)
+(  V  ) MS KMS Activation (  V  )
+--m-m-----------------------m-m--
+    https://github.com/50bvd";
+
         private void PrintBanner()
         {
+            _log.LogRaw(AsciiArt.Replace("\r\n", "\n"));
             var info = SystemInfo.Get();
             _log.LogHeader(Localization.Get("started"));
             _log.LogStep("System: " + info.Family + " " + info.EditionId, "INFO");
@@ -99,7 +112,9 @@ namespace KmsActivator
             ClearLogBtn.Click += (s, e) =>
             {
                 _log.Clear();
-                PrintBanner();
+                _log.LogRaw(AsciiArt.Replace("\r\n", "\n"));
+                _log.LogHeader(Localization.Get("logCleared"));
+                _log.LogStep(Localization.Get("ready"), "SUCCESS");
             };
 
             SettingsBtn.Click += (s, e) => OpenSettings();
@@ -131,7 +146,7 @@ namespace KmsActivator
         {
             if (OfficeInstallService.TestOfficeInstallation())
             {
-                if (!Dialogs.Confirm(Localization.Get("uninstallAndContinue"))) return;
+                if (!Dialogs.Confirm(Localization.Get("uninstallAndContinue"), "existingOfficeDetected")) return;
                 if (!await OfficeInstallService.UninstallExistingOfficeAsync(_log)) return;
             }
 
@@ -142,7 +157,7 @@ namespace KmsActivator
 
         private async Task RunAction(Func<Task> action)
         {
-            SetButtonsEnabled(false);
+            SetBusy(true);
             try
             {
                 await action();
@@ -153,14 +168,17 @@ namespace KmsActivator
             }
             finally
             {
-                SetButtonsEnabled(true);
+                SetBusy(false);
             }
         }
 
-        private void SetButtonsEnabled(bool enabled)
+        private void SetBusy(bool busy)
         {
+            BusyBar.Visibility = busy ? Visibility.Visible : Visibility.Hidden;
+            StatusDot.Fill = busy ? Brushes.Orange : _readyDot;
+            if (!busy) StatusText.Text = Localization.Get("ready");
             foreach (var b in _actionButtons)
-                b.IsEnabled = enabled;
+                b.IsEnabled = !busy;
         }
 
         private void OpenSettings()
@@ -175,7 +193,7 @@ namespace KmsActivator
 
                 Localization.CurrentLanguage = _settings.Language;
                 AppConfig.KmsServer = _settings.KmsServer;
-                ThemeManager.Apply(this, _settings.Theme);
+                ThemeManager.Apply(_settings.Theme);
                 ApplyTexts();
             }
         }
@@ -189,9 +207,8 @@ namespace KmsActivator
                 if (result.UpdateAvailable)
                 {
                     _log.LogStep("Update available: " + result.LatestTag, "SUCCESS");
-                    var open = MessageBox.Show(
-                        Localization.Get("updateAvailable", result.LatestTag) + "\n\n" + result.Url,
-                        Localization.Get("info"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+                    var open = Dialogs.Confirm(
+                        Localization.Get("updateAvailable", result.LatestTag) + "\n\n" + result.Url, "info");
                     if (open && !string.IsNullOrEmpty(result.Url))
                     {
                         try { Process.Start(result.Url); } catch { }
