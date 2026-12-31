@@ -26,6 +26,7 @@
   <!-- .NET Framework assemblies used by the services (no NuGet, so the output
        stays a single native EXE). -->
   <ItemGroup>
+    <Reference Include="System.Web" />
     <Reference Include="System.Web.Extensions" />
   </ItemGroup>
 
