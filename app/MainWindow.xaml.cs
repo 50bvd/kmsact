@@ -1,16 +1,186 @@
+using System;
+using System.Diagnostics;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
+using KmsActivator.Services;
 
 namespace KmsActivator
 {
-    /// <summary>
-    /// Main window. Phase 0: UI only — activation/office/edition/updater services
-    /// and event wiring are ported in later phases.
-    /// </summary>
     public partial class MainWindow : Window
     {
+        private Logger _log;
+        private AppSettings _settings;
+        private Button[] _actionButtons;
+
         public MainWindow()
         {
             InitializeComponent();
+
+            _settings = AppSettings.Load();
+            Localization.CurrentLanguage = _settings.Language;
+            AppConfig.KmsServer = _settings.KmsServer;
+
+            _log = new Logger(LogBox, StatusText);
+
+            _actionButtons = new[]
+            {
+                ActivateWindowsBtn, ActivateOfficeBtn, ChangeEditionBtn, InstallOfficeBtn,
+                ScheduleTaskBtn, UninstallKeysBtn, ClearLogBtn, CheckUpdateBtn
+            };
+
+            WireEvents();
+            Loaded += OnLoaded;
+        }
+
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            ThemeManager.Apply(this, _settings.Theme);
+            ApplyTexts();
+            PopulateSystemInfo();
+            PrintBanner();
+            _ = CheckForUpdatesAsync(silent: true);
+        }
+
+        private void ApplyTexts()
+        {
+            VersionBadge.Text = "v" + AppConfig.AppVersion;
+            SystemInfoText.Text = Localization.Get("systemInfo");
+            QuickActionsText.Text = Localization.Get("quickActions");
+            ToolsText.Text = Localization.Get("tools");
+            ConsoleOutputText.Text = Localization.Get("consoleOutput");
+            StatusText.Text = Localization.Get("ready");
+
+            ActivateWindowsText.Text = Localization.Get("activateWindows");
+            ActivateOfficeText.Text = Localization.Get("activateOffice");
+            ChangeEditionText.Text = Localization.Get("changeEdition");
+            InstallOfficeText.Text = Localization.Get("installOffice");
+            ScheduleTaskText.Text = Localization.Get("scheduleTasks");
+            UninstallKeysText.Text = Localization.Get("uninstallKeys");
+            ClearLogText.Text = Localization.Get("clearLog");
+            CheckUpdateText.Text = Localization.Get("checkUpdate");
+
+            SettingsBtn.ToolTip = Localization.Get("settings");
+        }
+
+        private void PopulateSystemInfo()
+        {
+            var info = SystemInfo.Get();
+            VersionLabel.Text = info.Family;
+            EditionLabel.Text = info.EditionId;
+            BuildLabel.Text = info.CurrentBuild + (string.IsNullOrEmpty(info.Ubr) ? "" : "." + info.Ubr);
+            ArchLabel.Text = info.Architecture;
+        }
+
+        private void PrintBanner()
+        {
+            var info = SystemInfo.Get();
+            _log.LogHeader(Localization.Get("started"));
+            _log.LogStep("System: " + info.Family + " " + info.EditionId, "INFO");
+            _log.LogStep("Build: " + info.CurrentBuild + "." + info.Ubr, "INFO");
+            _log.LogStep("Architecture: " + info.Architecture, "INFO");
+            _log.LogStep(Localization.Get("ready"), "SUCCESS");
+        }
+
+        private void WireEvents()
+        {
+            ActivateWindowsBtn.Click += async (s, e) => await RunAction(() => ActivationService.ActivateWindowsAsync(_log));
+            ActivateOfficeBtn.Click += async (s, e) => await RunAction(() => ActivationService.ActivateOfficeAsync(_log));
+            UninstallKeysBtn.Click += async (s, e) =>
+            {
+                if (Dialogs.Confirm(Localization.Get("uninstallKeysConfirm")))
+                    await RunAction(() => ActivationService.UninstallKeysAsync(_log));
+            };
+            ScheduleTaskBtn.Click += async (s, e) => await RunAction(() => ActivationService.ScheduleRenewalAsync(_log));
+            CheckUpdateBtn.Click += async (s, e) => await RunAction(() => CheckForUpdatesAsync(silent: false));
+
+            ClearLogBtn.Click += (s, e) =>
+            {
+                _log.Clear();
+                PrintBanner();
+            };
+
+            SettingsBtn.Click += (s, e) => OpenSettings();
+
+            // Ported in phase 2 (ODT download / DISM upgrade).
+            ChangeEditionBtn.Click += (s, e) => NotYetPorted("Change Edition");
+            InstallOfficeBtn.Click += (s, e) => NotYetPorted("Install Office");
+        }
+
+        private void NotYetPorted(string feature)
+        {
+            _log.LogStep(feature + " is not yet available in the native build (coming in a later update).", "WARNING");
+            Dialogs.Info(feature + ": coming soon in the native build.\nUse the PowerShell version for now.");
+        }
+
+        private async Task RunAction(Func<Task> action)
+        {
+            SetButtonsEnabled(false);
+            try
+            {
+                await action();
+            }
+            catch (Exception ex)
+            {
+                _log.LogStep("Unexpected error: " + ex.Message, "ERROR");
+            }
+            finally
+            {
+                SetButtonsEnabled(true);
+            }
+        }
+
+        private void SetButtonsEnabled(bool enabled)
+        {
+            foreach (var b in _actionButtons)
+                b.IsEnabled = enabled;
+        }
+
+        private void OpenSettings()
+        {
+            var dlg = new SettingsWindow(_settings) { Owner = this };
+            if (dlg.ShowDialog() == true)
+            {
+                _settings.Language = dlg.SelectedLanguage;
+                _settings.Theme = dlg.SelectedTheme;
+                _settings.KmsServer = dlg.KmsServer;
+                _settings.Save();
+
+                Localization.CurrentLanguage = _settings.Language;
+                AppConfig.KmsServer = _settings.KmsServer;
+                ThemeManager.Apply(this, _settings.Theme);
+                ApplyTexts();
+            }
+        }
+
+        private async Task CheckForUpdatesAsync(bool silent)
+        {
+            try
+            {
+                _log.LogStep("Checking for updates (current v" + AppConfig.AppVersion + ")...", "INFO");
+                var result = await UpdateChecker.CheckAsync();
+                if (result.UpdateAvailable)
+                {
+                    _log.LogStep("Update available: " + result.LatestTag, "SUCCESS");
+                    var open = MessageBox.Show(
+                        Localization.Get("updateAvailable", result.LatestTag) + "\n\n" + result.Url,
+                        Localization.Get("info"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+                    if (open && !string.IsNullOrEmpty(result.Url))
+                    {
+                        try { Process.Start(result.Url); } catch { }
+                    }
+                }
+                else
+                {
+                    _log.LogStep("Already up to date (v" + AppConfig.AppVersion + ")", "SUCCESS");
+                    if (!silent) Dialogs.Info(Localization.Get("noUpdate"));
+                }
+            }
+            catch (Exception ex)
+            {
+                _log.LogStep("Update check failed: " + ex.Message, "WARNING");
+                if (!silent) Dialogs.Warning(Localization.Get("updateCheckFailed"));
+            }
         }
     }
 }

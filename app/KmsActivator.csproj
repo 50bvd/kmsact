@@ -23,4 +23,16 @@
     <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>
 
+  <!-- .NET Framework assemblies used by the services (no NuGet, so the output
+       stays a single native EXE). -->
+  <ItemGroup>
+    <Reference Include="System.Web.Extensions" />
+  </ItemGroup>
+
+  <!-- Embed the shared locale files so i18n works from the single EXE.
+       Logical names become KmsActivator.locales.<lang>.json. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\locales\*.json" Link="locales\%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>
