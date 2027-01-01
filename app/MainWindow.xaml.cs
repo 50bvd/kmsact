@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -23,6 +25,7 @@ namespace KmsActivator
             InitializeComponent();
             ThemeManager.StyleTitleBar(this);
             _readyDot = StatusDot.Fill;
+            Height = Math.Min(Height, Math.Max(MinHeight, SystemParameters.WorkArea.Height));
 
             Localization.CurrentLanguage = _settings.Language;
             AppConfig.KmsServer = _settings.KmsServer;
@@ -32,7 +35,8 @@ namespace KmsActivator
             _actionButtons = new[]
             {
                 ActivateWindowsBtn, ActivateOfficeBtn, ChangeEditionBtn, InstallOfficeBtn,
-                ScheduleTaskBtn, UninstallKeysBtn, ClearLogBtn, CheckUpdateBtn
+                ScheduleTaskBtn, UninstallKeysBtn, ClearLogBtn, CheckUpdateBtn,
+                LicenseStatusBtn, RestoreBtn, EnterKeyBtn, MoreToolsBtn
             };
 
             WireEvents();
@@ -66,6 +70,11 @@ namespace KmsActivator
             ClearLogText.Text = Localization.Get("clearLog");
             CheckUpdateText.Text = Localization.Get("checkUpdate");
 
+            LicensesText.Text = Localization.Get("licenses");
+            LicenseStatusText.Text = Localization.Get("licenseStatus");
+            RestoreText.Text = Localization.Get("restoreLicense");
+            MoreToolsText.Text = Localization.Get("activationTools");
+            EnterKeyText.Text = Localization.Get("enterKey");
             SettingsText.Text = Localization.Get("settings");
         }
 
@@ -73,7 +82,7 @@ namespace KmsActivator
         {
             var info = SystemInfo.Get();
             VersionLabel.Text = info.Family;
-            ActivateWindowsSub.Text = info.Family + " " + info.EditionId;
+            ActivateWindowsSub.Text = "KMS - " + info.Family + " " + info.EditionId;
             EditionLabel.Text = info.EditionId;
             BuildLabel.Text = info.CurrentBuild + (string.IsNullOrEmpty(info.Ubr) ? "" : "." + info.Ubr);
             ArchLabel.Text = info.Architecture;
@@ -120,7 +129,105 @@ namespace KmsActivator
             SettingsBtn.Click += (s, e) => OpenSettings();
 
             ChangeEditionBtn.Click += async (s, e) => await RunAction(ChangeEditionFlow);
+            LicenseStatusBtn.Click += async (s, e) => await RunAction(ShowLicensesFlow);
+            RestoreBtn.Click += async (s, e) => await RunAction(RestoreFlow);
+            MoreToolsBtn.Click += async (s, e) => await RunAction(MoreToolsFlow);
+            EnterKeyBtn.Click += async (s, e) => await RunAction(EnterKeyFlow);
             InstallOfficeBtn.Click += async (s, e) => await RunAction(InstallOfficeFlow);
+        }
+
+        private async Task ShowLicensesFlow()
+        {
+            _log.LogStep("Reading licenses...", "INFO");
+            var products = await Task.Run(() => LicenseStatus.GetProducts());
+            new LicenseWindow(products) { Owner = this }.ShowDialog();
+        }
+
+        private async Task RestoreFlow()
+        {
+            _log.LogStep("Looking for the original license of this PC...", "INFO");
+            var info = SystemInfo.Get();
+            var description = "";
+            var firmwareKey = await Task.Run(() => ProductKeyService.ReadFirmwareKey(out description));
+            var savedKey = ProductKeyService.ReadSavedKey();
+            var current = (await Task.Run(() => LicenseStatus.GetProducts())).FirstOrDefault(p => !p.IsOffice);
+
+            var choices = new List<Choice>();
+            if (firmwareKey != null)
+                choices.Add(new Choice("firmware", "\uE977", "#4F46E5", Localization.Get("firmwareKey"), firmwareKey + "\n" + description));
+            // The key already in use is nothing to restore, unless its activation was lost.
+            if (savedKey != null && current != null && savedKey.EndsWith(current.PartialKey) && (current.IsKms || current.IsLicensed))
+                savedKey = null;
+            if (savedKey != null && savedKey != firmwareKey)
+                choices.Add(new Choice("saved", "\uE8D7", "#DB2777", Localization.Get("savedKey"), savedKey));
+            if (info.CurrentEdition != null && (current == null || !current.IsPermanent))
+                choices.Add(new Choice("digital", "\uE774", "#0284C7", Localization.Get("digitalLicense"), Localization.Get("digitalLicenseDesc")));
+
+            _log.LogStep("Firmware key: " + (firmwareKey != null ? "found " + description : "none") +
+                         " - key kept by Windows: " + (savedKey != null ? "found" : "none"), "INFO");
+            if (choices.Count == 0)
+            {
+                Dialogs.Info(Localization.Get(current != null && current.IsPermanent ? "alreadyPermanent" : "originalNotFound"));
+                return;
+            }
+
+            var dlg = new ChoiceWindow(Localization.Get("restoreLicense"), Localization.Get("restoreIntro"), choices) { Owner = this };
+            if (dlg.ShowDialog() != true || !Dialogs.Confirm(Localization.Get("restoreConfirm"))) return;
+
+            if (dlg.SelectedId == "digital")
+                await ProductKeyService.RestoreDigitalLicenseAsync(_log, info.CurrentEdition, current);
+            else
+                await ProductKeyService.InstallAndActivateAsync(_log, dlg.SelectedId == "firmware" ? firmwareKey : savedKey);
+        }
+
+        public static List<Choice> ToolChoices()
+        {
+            return new List<Choice>
+            {
+                new Choice("phone", "\uE717", "#16A34A", Localization.Get("phoneActivation"), Localization.Get("phoneActivationDesc")),
+                new Choice("testKms", "\uE9D9", "#0284C7", Localization.Get("testKms"), AppConfig.KmsServer),
+                new Choice("removeKms", "\uE711", "#DC2626", Localization.Get("removeKms"), Localization.Get("removeKmsDesc")),
+                new Choice("repair", "\uE90F", "#D97706", Localization.Get("repairActivation"), Localization.Get("repairActivationDesc")),
+                new Choice("settings", "\uE713", "#64748B", Localization.Get("windowsSettings"), Localization.Get("windowsSettingsDesc")),
+            };
+        }
+
+        private async Task MoreToolsFlow()
+        {
+            var dlg = new ChoiceWindow(Localization.Get("activationTools"), Localization.Get("activationToolsIntro"), ToolChoices()) { Owner = this };
+            if (dlg.ShowDialog() != true) return;
+
+            switch (dlg.SelectedId)
+            {
+                case "phone":
+                    ActivationTools.StartPhoneActivation();
+                    break;
+                case "settings":
+                    ActivationTools.OpenWindowsSettings();
+                    break;
+                case "testKms":
+                    var time = await ActivationTools.TestKmsServerAsync(AppConfig.KmsServer, _log);
+                    if (time >= 0) Dialogs.Success(Localization.Get("kmsReachable", AppConfig.KmsServer, time));
+                    else Dialogs.Error(Localization.Get("kmsUnreachable", AppConfig.KmsServer));
+                    break;
+                case "removeKms":
+                    if (!Dialogs.Confirm(Localization.Get("removeKmsConfirm"))) return;
+                    if (await ActivationTools.RemoveKmsAsync(_log)) Dialogs.Success(Localization.Get("kmsRemoved"));
+                    else Dialogs.Error(Localization.Get("toolFailed"));
+                    break;
+                case "repair":
+                    if (!Dialogs.Confirm(Localization.Get("repairConfirm"))) return;
+                    if (await ActivationTools.RepairAsync(_log)) Dialogs.Success(Localization.Get("repairDone"));
+                    else Dialogs.Error(Localization.Get("toolFailed"));
+                    break;
+            }
+        }
+
+        private async Task EnterKeyFlow()
+        {
+            var dlg = new KeyWindow { Owner = this };
+            if (dlg.ShowDialog() == true)
+                await ProductKeyService.InstallAndActivateAsync(_log, dlg.ProductKey);
         }
 
         private async Task ChangeEditionFlow()
@@ -165,6 +272,7 @@ namespace KmsActivator
             catch (Exception ex)
             {
                 _log.LogStep("Unexpected error: " + ex.Message, "ERROR");
+                Dialogs.Error(ex.Message);
             }
             finally
             {

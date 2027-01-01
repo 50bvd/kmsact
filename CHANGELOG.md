@@ -1,5 +1,19 @@
 # Changelog
 
+## Version 4.2.0
+
+### ✨ New: activate without KMS
+- **License status**: type (KMS, MAK, OEM, retail, digital), validity, key ending
+  and KMS host of Windows and every Office product.
+- **Original license**: puts back what the PC already owns - the Windows key the
+  manufacturer stored in the BIOS/UEFI, the key Windows kept, or the digital
+  license Microsoft has on record (the previous key is restored if there is none).
+- **Activation tools**: activate by phone, test the KMS server, remove the KMS
+  configuration, repair activation, open the Windows activation settings.
+- **License report**: export the license status to a text file.
+- **Enter a key**: installs and activates a retail, OEM or MAK key for Windows or
+  Office. Keys are never written to the console or to a command line.
+
 ## Version 4.1.0
 
 ### ✨ Changes

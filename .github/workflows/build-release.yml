@@ -9,7 +9,7 @@ on:
       version:
         description: 'Version without leading v (e.g. 4.0.0 or 4.0.0-rc1). A "-" marks it as a pre-release.'
         required: true
-        default: '4.1.0'
+        default: '4.2.0'
 
 jobs:
   build:

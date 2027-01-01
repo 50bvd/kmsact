@@ -1,0 +1,33 @@
+<Window x:Class="KmsActivator.ChoiceWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource DialogWindow}"
+        WindowStartupLocation="CenterOwner"
+        Width="580">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Style="{StaticResource DialogHeader}">
+            <TextBlock Name="TitleText" Style="{StaticResource DialogTitle}"/>
+        </Border>
+        <StackPanel Margin="24,20,24,24">
+            <TextBlock Name="IntroText" Style="{StaticResource SecondaryText}" Margin="0,0,0,16"/>
+            <ItemsControl Name="ChoiceList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource ModernButton}" HorizontalContentAlignment="Stretch" Click="OnChoose">
+                            <DockPanel>
+                                <Border Style="{StaticResource NavIconBox}" Background="{Binding Color}" Width="38" Height="38">
+                                    <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" Foreground="White"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource AppTextPrimaryBrush}"/>
+                                    <TextBlock Text="{Binding Description}" FontSize="12" Style="{StaticResource SecondaryText}" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Name="CancelBtn" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Right" Margin="0,8,0,0" IsCancel="True"/>
+        </StackPanel>
+    </DockPanel>
+</Window>
