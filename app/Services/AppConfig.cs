@@ -16,7 +16,7 @@ namespace KmsActivator.Services
     /// </summary>
     public static class AppConfig
     {
-        public const string AppVersion = "4.1.0";
+        public const string AppVersion = "4.2.0";
         public const string AppRepo = "50bvd/kmsact";
 
         public static string KmsServer = "kms.50bvd.com";
@@ -39,6 +39,9 @@ namespace KmsActivator.Services
             @"C:\Program Files\Microsoft Office\Office15",
             @"C:\Program Files (x86)\Microsoft Office\Office15",
         };
+
+        /// <summary>Endings of the generic keys Windows shows for a digital license (Home, Pro, Enterprise, Education).</summary>
+        public static readonly HashSet<string> DigitalLicenseKeyEndings = new HashSet<string> { "8HVX7", "3V66T", "8HV2C", "7CFBY" };
 
         public static readonly List<WindowsEdition> WindowsEditions = new List<WindowsEdition>
         {

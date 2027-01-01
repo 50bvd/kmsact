@@ -20,13 +20,13 @@
         <Border Background="{DynamicResource AppSidebarBrush}"
                 BorderBrush="{DynamicResource AppCardBorderBrush}" BorderThickness="0,0,1,0">
             <DockPanel Margin="14,20,14,14">
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,0,0,28">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,0,0,22">
                     <Border Background="{DynamicResource AppHeaderBrush}" CornerRadius="10" Width="42" Height="42" Margin="0,0,12,0">
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE8D7;" FontSize="21" Foreground="White"/>
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="KMS Activator" FontSize="17" FontWeight="Bold"/>
-                        <TextBlock Name="VersionBadge" Text="v4.1.0" FontSize="12" Foreground="{DynamicResource AppTextSecondaryBrush}"/>
+                        <TextBlock Name="VersionBadge" Text="v4.2.0" FontSize="12" Foreground="{DynamicResource AppTextSecondaryBrush}"/>
                     </StackPanel>
                 </StackPanel>
 
@@ -43,7 +43,33 @@
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <TextBlock Name="QuickActionsText" Style="{StaticResource NavSection}"/>
+                        <TextBlock Name="LicensesText" Style="{StaticResource NavSection}"/>
+                        <Button Name="LicenseStatusBtn" Style="{StaticResource NavButton}">
+                            <DockPanel>
+                                <Border Style="{StaticResource NavIconBox}" Background="#0D9488">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE946;" Foreground="White"/>
+                                </Border>
+                                <TextBlock Name="LicenseStatusText" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            </DockPanel>
+                        </Button>
+                        <Button Name="PcKeyBtn" Style="{StaticResource NavButton}">
+                            <DockPanel>
+                                <Border Style="{StaticResource NavIconBox}" Background="#4F46E5">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE977;" Foreground="White"/>
+                                </Border>
+                                <TextBlock Name="PcKeyText" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            </DockPanel>
+                        </Button>
+                        <Button Name="EnterKeyBtn" Style="{StaticResource NavButton}">
+                            <DockPanel>
+                                <Border Style="{StaticResource NavIconBox}" Background="#DB2777">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE8D7;" Foreground="White"/>
+                                </Border>
+                                <TextBlock Name="EnterKeyText" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            </DockPanel>
+                        </Button>
+
+                        <TextBlock Name="QuickActionsText" Style="{StaticResource NavSection}" Margin="10,14,0,8"/>
                         <Button Name="ChangeEditionBtn" Style="{StaticResource NavButton}">
                             <DockPanel>
                                 <Border Style="{StaticResource NavIconBox}" Background="#16A34A">
@@ -61,7 +87,7 @@
                             </DockPanel>
                         </Button>
 
-                        <TextBlock Name="ToolsText" Style="{StaticResource NavSection}" Margin="10,20,0,8"/>
+                        <TextBlock Name="ToolsText" Style="{StaticResource NavSection}" Margin="10,14,0,8"/>
                         <Button Name="ScheduleTaskBtn" Style="{StaticResource NavButton}">
                             <DockPanel>
                                 <Border Style="{StaticResource NavIconBox}" Background="#D97706">
@@ -186,7 +212,7 @@
                         </Border>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Name="ActivateOfficeText" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                            <TextBlock Name="ActivateOfficeSub" Text="LTSC 2024 - Visio - Project" FontSize="12" Opacity="0.85" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Name="ActivateOfficeSub" Text="KMS - LTSC 2024, Visio, Project" FontSize="12" Opacity="0.85" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </DockPanel>
                 </Button>

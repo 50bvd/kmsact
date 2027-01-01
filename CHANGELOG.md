@@ -1,5 +1,15 @@
 # Changelog
 
+## Version 4.2.0
+
+### ✨ New: activate without KMS
+- **License status**: type (KMS, MAK, OEM, retail, digital), validity, key ending
+  and KMS host of Windows and every Office product.
+- **This PC's key**: finds the Windows key stored in the firmware by the PC
+  manufacturer and activates it.
+- **Enter a key**: installs and activates a retail, OEM or MAK key for Windows or
+  Office. Keys are never written to the console or to a command line.
+
 ## Version 4.1.0
 
 ### ✨ Changes

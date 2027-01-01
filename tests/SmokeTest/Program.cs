@@ -114,6 +114,34 @@ internal static class Program
         var odt = await OfficeInstallService.DownloadAndExtractOdtAsync(log);
         Check(File.Exists(Path.Combine(odt, "setup.exe")), "Office Deployment Tool downloads and extracts");
 
+        // Product keys: format, firmware lookup, and a clean refusal of a bad key.
+        const string fakeKey = "BCDFG-HJKMP-QRTVW-XY234-6789B";
+        Check(ProductKeyService.Normalize(" bcdfghjkmp qrtvw-xy2346789b ") == fakeKey, "key is normalized");
+        Check(ProductKeyService.Normalize("BCDFG-HJKMP") == null, "incomplete key is refused");
+        string description;
+        Console.WriteLine("firmware key present: " + (ProductKeyService.ReadFirmwareKey(out description) != null));
+        var before = LicenseStatus.GetProducts();
+        foreach (var p in before)
+            Console.WriteLine("product: " + p.Name + " | " + p.Channel + " | status " + p.Status + " | minutes " + p.MinutesLeft);
+        Check(before.Count > 0, "licenses are listed");
+        Localization.CurrentLanguage = "fr";
+        try
+        {
+            ProductKeyService.InstallKey(fakeKey);
+            Check(false, "fake key is refused");
+        }
+        catch (System.Runtime.InteropServices.COMException ex)
+        {
+            Check(ProductKeyService.FriendlyError(ex) == Localization.Get("keyInvalid"), "fake key is refused: 0x" + ex.ErrorCode.ToString("X8"));
+        }
+        Check(LicenseStatus.GetProducts()[0].PartialKey == before[0].PartialKey, "the current key is kept");
+        var samples = new System.Collections.Generic.List<LicenseInfo>
+        {
+            new LicenseInfo { Name = "Windows(R), Professional edition", Status = 1, Channel = "Retail", PartialKey = "3V66T", KmsHost = "" },
+            new LicenseInfo { Name = "Office 24, Office24ProPlus2024VL_KMS_Client_AE edition", IsOffice = true, Status = 1, Channel = "Volume:GVLK", PartialKey = "GCVGB", MinutesLeft = 259200, KmsHost = "kms.example.test" },
+        };
+        Check(samples[0].IsDigital && !samples[1].IsPermanent, "license types are recognized");
+
         // Every window loads in both themes with nothing cut off.
         foreach (var theme in new[] { "Light", "Dark" })
         {
@@ -122,6 +150,9 @@ internal static class Program
             settings.Theme = theme;
             await CheckDialog(new SettingsWindow(settings), "settings-" + theme);
             await CheckDialog(new EditionWindow("Professional"), "edition-" + theme);
+            await CheckDialog(new LicenseWindow(samples), "licenses-" + theme);
+            await CheckDialog(new KeyWindow(), "key-" + theme);
+            await CheckDialog(new MessageWindow(Localization.Get("pcKeyFound", fakeKey, "[4.0] Professional OEM:DM"), Localization.Get("pcKey"), MessageKind.Question), "pckey-" + theme);
             await CheckDialog(new OfficeInstallWindow(), "office-" + theme);
             await CheckDialog(new MessageWindow(Localization.Get("coreHomeDetected"), Localization.Get("confirm"), MessageKind.Question), "question-" + theme);
             await CheckDialog(new MessageWindow(Localization.Get("activationFailed"), Localization.Get("error"), MessageKind.Error), "error-" + theme);

@@ -32,7 +32,8 @@ namespace KmsActivator
             _actionButtons = new[]
             {
                 ActivateWindowsBtn, ActivateOfficeBtn, ChangeEditionBtn, InstallOfficeBtn,
-                ScheduleTaskBtn, UninstallKeysBtn, ClearLogBtn, CheckUpdateBtn
+                ScheduleTaskBtn, UninstallKeysBtn, ClearLogBtn, CheckUpdateBtn,
+                LicenseStatusBtn, PcKeyBtn, EnterKeyBtn
             };
 
             WireEvents();
@@ -66,6 +67,10 @@ namespace KmsActivator
             ClearLogText.Text = Localization.Get("clearLog");
             CheckUpdateText.Text = Localization.Get("checkUpdate");
 
+            LicensesText.Text = Localization.Get("licenses");
+            LicenseStatusText.Text = Localization.Get("licenseStatus");
+            PcKeyText.Text = Localization.Get("pcKey");
+            EnterKeyText.Text = Localization.Get("enterKey");
             SettingsText.Text = Localization.Get("settings");
         }
 
@@ -73,7 +78,7 @@ namespace KmsActivator
         {
             var info = SystemInfo.Get();
             VersionLabel.Text = info.Family;
-            ActivateWindowsSub.Text = info.Family + " " + info.EditionId;
+            ActivateWindowsSub.Text = "KMS - " + info.Family + " " + info.EditionId;
             EditionLabel.Text = info.EditionId;
             BuildLabel.Text = info.CurrentBuild + (string.IsNullOrEmpty(info.Ubr) ? "" : "." + info.Ubr);
             ArchLabel.Text = info.Architecture;
@@ -120,7 +125,41 @@ namespace KmsActivator
             SettingsBtn.Click += (s, e) => OpenSettings();
 
             ChangeEditionBtn.Click += async (s, e) => await RunAction(ChangeEditionFlow);
+            LicenseStatusBtn.Click += async (s, e) => await RunAction(ShowLicensesFlow);
+            PcKeyBtn.Click += async (s, e) => await RunAction(PcKeyFlow);
+            EnterKeyBtn.Click += async (s, e) => await RunAction(EnterKeyFlow);
             InstallOfficeBtn.Click += async (s, e) => await RunAction(InstallOfficeFlow);
+        }
+
+        private async Task ShowLicensesFlow()
+        {
+            _log.LogStep("Reading licenses...", "INFO");
+            var products = await Task.Run(() => LicenseStatus.GetProducts());
+            new LicenseWindow(products) { Owner = this }.ShowDialog();
+        }
+
+        private async Task PcKeyFlow()
+        {
+            _log.LogStep("Looking for a Windows key in the PC firmware...", "INFO");
+            var description = "";
+            var key = await Task.Run(() => ProductKeyService.ReadFirmwareKey(out description));
+            if (key == null)
+            {
+                _log.LogStep("No key found in the firmware", "WARNING");
+                Dialogs.Info(Localization.Get("pcKeyNotFound"));
+                return;
+            }
+
+            _log.LogStep("Key found, ending in " + key.Substring(key.Length - 5) + " " + description, "SUCCESS");
+            if (Dialogs.Confirm(Localization.Get("pcKeyFound", key, description), "pcKey"))
+                await ProductKeyService.InstallAndActivateAsync(_log, key);
+        }
+
+        private async Task EnterKeyFlow()
+        {
+            var dlg = new KeyWindow { Owner = this };
+            if (dlg.ShowDialog() == true)
+                await ProductKeyService.InstallAndActivateAsync(_log, dlg.ProductKey);
         }
 
         private async Task ChangeEditionFlow()
@@ -165,6 +204,7 @@ namespace KmsActivator
             catch (Exception ex)
             {
                 _log.LogStep("Unexpected error: " + ex.Message, "ERROR");
+                Dialogs.Error(ex.Message);
             }
             finally
             {
