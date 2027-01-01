@@ -155,6 +155,9 @@ namespace KmsActivator
             var choices = new List<Choice>();
             if (firmwareKey != null)
                 choices.Add(new Choice("firmware", "\uE977", "#4F46E5", Localization.Get("firmwareKey"), firmwareKey + "\n" + description));
+            // The key already in use is nothing to restore, unless its activation was lost.
+            if (savedKey != null && current != null && savedKey.EndsWith(current.PartialKey) && (current.IsKms || current.IsLicensed))
+                savedKey = null;
             if (savedKey != null && savedKey != firmwareKey)
                 choices.Add(new Choice("saved", "\uE8D7", "#DB2777", Localization.Get("savedKey"), savedKey));
             if (info.CurrentEdition != null && (current == null || !current.IsPermanent))
