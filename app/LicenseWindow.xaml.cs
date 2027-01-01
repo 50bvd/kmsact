@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using KmsActivator.Services;
+using Microsoft.Win32;
 using Localization = KmsActivator.Services.Localization;
 
 namespace KmsActivator
@@ -18,6 +20,8 @@ namespace KmsActivator
             Title = Localization.Get("licenseStatus");
             TitleText.Text = Localization.Get("licenseStatus");
             CloseBtn.Content = Localization.Get("close");
+            ExportBtn.Content = Localization.Get("exportReport");
+            ExportBtn.Click += (s, e) => Export(products);
             CloseBtn.Click += (s, e) => Close();
 
             ProductList.ItemsSource = products.Select(p => new Row(p)).ToList();
@@ -25,6 +29,20 @@ namespace KmsActivator
             {
                 EmptyText.Text = Localization.Get("noLicense");
                 EmptyText.Visibility = Visibility.Visible;
+            }
+        }
+
+        private void Export(List<LicenseInfo> products)
+        {
+            var dialog = new SaveFileDialog { FileName = "licenses-" + Environment.MachineName + ".txt", Filter = "Text (*.txt)|*.txt" };
+            if (dialog.ShowDialog(this) != true) return;
+            try
+            {
+                File.WriteAllText(dialog.FileName, ActivationTools.BuildReport(products));
+            }
+            catch (Exception ex)
+            {
+                Dialogs.Error(ex.Message);
             }
         }
 

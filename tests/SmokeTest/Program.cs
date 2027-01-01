@@ -142,6 +142,33 @@ internal static class Program
         };
         Check(samples[0].IsDigital && !samples[1].IsPermanent, "license types are recognized");
 
+        var original = new System.Collections.Generic.List<Choice>
+        {
+            new Choice("firmware", "\uE977", "#4F46E5", Localization.Get("firmwareKey"), fakeKey + "\n[4.0] Professional OEM:DM"),
+            new Choice("digital", "\uE774", "#0284C7", Localization.Get("digitalLicense"), Localization.Get("digitalLicenseDesc")),
+        };
+        Console.WriteLine("key kept by Windows: " + (ProductKeyService.ReadSavedKey() != null));
+
+        // KMS server test, against a local port that answers and one that does not.
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        Check(await ActivationTools.TestKmsServerAsync("127.0.0.1:" + port, log) >= 0, "KMS server is reachable");
+        listener.Stop();
+        Check(await ActivationTools.TestKmsServerAsync("127.0.0.1:" + port, log) == -1, "closed KMS port is reported");
+        Check(await ActivationTools.TestKmsServerAsync("kms.invalid", log) == -1, "unknown KMS server is reported");
+
+        var report = ActivationTools.BuildReport(samples);
+        Check(report.Contains("KMS host: kms.example.test") && report.Contains("(digital license)"), "license report is complete");
+
+        // Changes the machine, so only on a disposable CI runner.
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true")
+        {
+            await ActivationService.CreateRenewalTaskAsync(log, null);
+            Check(await ActivationTools.RemoveKmsAsync(log), "KMS configuration is removed");
+            Check(ActivationService.QueryRenewalTask() == null, "renewal task is removed with it");
+        }
+
         // Every window loads in both themes with nothing cut off.
         foreach (var theme in new[] { "Light", "Dark" })
         {
@@ -152,7 +179,8 @@ internal static class Program
             await CheckDialog(new EditionWindow("Professional"), "edition-" + theme);
             await CheckDialog(new LicenseWindow(samples), "licenses-" + theme);
             await CheckDialog(new KeyWindow(), "key-" + theme);
-            await CheckDialog(new MessageWindow(Localization.Get("pcKeyFound", fakeKey, "[4.0] Professional OEM:DM"), Localization.Get("pcKey"), MessageKind.Question), "pckey-" + theme);
+            await CheckDialog(new ChoiceWindow(Localization.Get("activationTools"), Localization.Get("activationToolsIntro"), MainWindow.ToolChoices()), "tools-" + theme);
+            await CheckDialog(new ChoiceWindow(Localization.Get("restoreLicense"), Localization.Get("restoreIntro"), original), "restore-" + theme);
             await CheckDialog(new OfficeInstallWindow(), "office-" + theme);
             await CheckDialog(new MessageWindow(Localization.Get("coreHomeDetected"), Localization.Get("confirm"), MessageKind.Question), "question-" + theme);
             await CheckDialog(new MessageWindow(Localization.Get("activationFailed"), Localization.Get("error"), MessageKind.Error), "error-" + theme);

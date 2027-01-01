@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Management;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Microsoft.Win32;
 
 namespace KmsActivator.Services
 {
@@ -33,10 +35,81 @@ namespace KmsActivator.Services
             }
         }
 
+        /// <summary>
+        /// The key Windows kept from its installation, or null. Keys that are the
+        /// same on every PC (generic and KMS client keys) are not returned.
+        /// </summary>
+        public static string ReadSavedKey()
+        {
+            var key = ReadBackupKey();
+            return key == null || AppConfig.WindowsEditions.Any(e => e.GenericKey == key || e.KmsKey == key) ? null : key;
+        }
+
+        private static string ReadBackupKey()
+        {
+            using (var registry = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SoftwareProtectionPlatform"))
+                return Normalize(registry?.GetValue("BackupProductKeyDefault") as string);
+        }
+
+        /// <summary>
+        /// Gets back the digital license Microsoft already has on record for this
+        /// PC, like the Windows activation troubleshooter: installs the public key
+        /// of the edition and asks the activation server. It creates no license; if
+        /// there is none, the previous key is put back.
+        /// </summary>
+        public static async Task RestoreDigitalLicenseAsync(Logger log, WindowsEdition edition, LicenseInfo current)
+        {
+            log.LogHeader("Restoring the digital license");
+            log.SetStatus("Activating...");
+
+            string previous = null;
+            if (current != null)
+                previous = new[] { ReadBackupKey() }.Concat(AppConfig.WindowsEditions.Select(e => e.KmsKey))
+                    .FirstOrDefault(k => k != null && k.EndsWith(current.PartialKey));
+
+            string product = null;
+            var installed = false;
+            try
+            {
+                await Task.Run(() => InstallKey(edition.GenericKey));
+                installed = true;
+                log.LogStep("Asking Microsoft for the digital license of this PC...", "INFO");
+                product = await Task.Run(() => Activate(Ending(edition.GenericKey)));
+            }
+            catch (Exception ex)
+            {
+                log.LogStep("No digital license restored: " + Describe(ex), "WARNING");
+            }
+
+            if (product != null)
+            {
+                log.LogStep(product + " has been activated!", "SUCCESS");
+                Dialogs.Success(Localization.Get("keyActivated", product));
+                return;
+            }
+
+            if (installed && previous != null)
+            {
+                try
+                {
+                    await Task.Run(() => InstallKey(previous));
+                    log.LogStep("The previous key has been put back", "INFO");
+                    await Task.Run(() => Activate(Ending(previous)));
+                }
+                catch (Exception ex)
+                {
+                    log.LogStep("Reactivating the previous key failed: " + Describe(ex), "WARNING");
+                }
+            }
+            Dialogs.Warning(Localization.Get("digitalNotFound"));
+        }
+
+        private static string Ending(string key) => key.Substring(key.Length - 5);
+
         /// <summary>Installs the key, then activates the Windows or Office product it belongs to.</summary>
         public static async Task InstallAndActivateAsync(Logger log, string key)
         {
-            var ending = key.Substring(key.Length - 5);
+            var ending = Ending(key);
             log.LogHeader("Product Key Activation");
             log.SetStatus("Activating...");
             try

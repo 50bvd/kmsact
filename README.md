@@ -12,7 +12,9 @@ A modern Windows & Office volume-activation GUI for sysadmins — a clean WPF fr
 
 - 🪟 **Windows activation** — Pro, Education, Enterprise and more
 - 📄 **Office activation** — Microsoft Office / LTSC suites
-- 🔑 **Your own key** — activate a retail, OEM or MAK key, or the one stored in the PC firmware
+- 🔑 **Your own key** — activate a retail, OEM or MAK key
+- ♻️ **Original license** — restore the BIOS/UEFI key, the key kept by Windows, or the digital license of the PC
+- 🧰 **Activation tools** — phone activation, KMS server test, KMS removal, repair, license report
 - 🔍 **License status** — type, validity and KMS host of Windows and Office
 - ⬆️ **Edition changer** — upgrade Home/Core to Pro/Enterprise
 - 📦 **Office installer** — install Office LTSC 2024 with the components you pick

@@ -261,7 +261,7 @@ namespace KmsActivator.Services
 
         public const string RenewalTaskName = "MS KMS Activation Renewal";
 
-        private static string FindOspp()
+        public static string FindOspp()
         {
             foreach (var path in AppConfig.OfficePaths)
             {
@@ -314,6 +314,13 @@ namespace KmsActivator.Services
 
         public static bool IsRenewalTaskInsecure()
         {
+            var xml = QueryRenewalTask();
+            return xml != null && xml.IndexOf("renew.cmd", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        /// <summary>The XML of the renewal task, or null when there is none.</summary>
+        public static string QueryRenewalTask()
+        {
             var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "schtasks.exe"),
                 "/Query /TN \"" + RenewalTaskName + "\" /XML")
             {
@@ -325,7 +332,7 @@ namespace KmsActivator.Services
             {
                 var xml = proc.StandardOutput.ReadToEnd();
                 proc.WaitForExit();
-                return proc.ExitCode == 0 && xml.IndexOf("renew.cmd", StringComparison.OrdinalIgnoreCase) >= 0;
+                return proc.ExitCode == 0 ? xml : null;
             }
         }
 

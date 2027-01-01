@@ -33,6 +33,14 @@ jobs:
         env:
           SMOKE_SCREENSHOTS: ${{ github.workspace }}/screenshots
 
+      - name: Print screenshots (temporary)
+        if: always()
+        run: |
+          Get-ChildItem screenshots/*.png | ForEach-Object {
+            Write-Host "@@FILE $($_.Name)"
+            [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)) -split '(.{4000})' | Where-Object { $_ } | ForEach-Object { Write-Host "@@DATA $_" }
+          }
+
       - name: Upload window screenshots
         if: always()
         uses: actions/upload-artifact@v4
